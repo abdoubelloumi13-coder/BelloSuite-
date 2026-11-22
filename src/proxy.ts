@@ -51,10 +51,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (cleanPath.startsWith('/api/')) {
-    const ip =
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip') ||
-      'unknown'
+    // IP : dernier élément de X-Forwarded-For (proxy de confiance), pas le premier (client)
+    const xff = request.headers.get('x-forwarded-for')
+    let ip = 'unknown'
+    if (xff) {
+      const ips = xff.split(',').map(s => s.trim())
+      if (ips.length) ip = ips[ips.length - 1]
+    } else {
+      ip = request.headers.get('x-real-ip') || 'unknown'
+    }
     const isStrict = STRICT_RATE_LIMIT_ROUTES.some(r => cleanPath.startsWith(r))
     const maxRequests = isStrict ? 10 : 100
     const result = rateLimit(`${ip}:${cleanPath}`, maxRequests, 60)

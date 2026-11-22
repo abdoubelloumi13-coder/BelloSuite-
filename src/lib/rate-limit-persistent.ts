@@ -60,13 +60,16 @@ export async function rateLimitPersistent(
   }
 }
 
-/** IP cliente (Vercel renseigne x-forwarded-for / x-real-ip). */
+/** IP cliente (Vercel renseigne x-forwarded-for / x-real-ip).
+ * Utilise le DERNIER élément de X-Forwarded-For (ajouté par le proxy de confiance),
+ * pas le premier (forgé par le client). */
 export function clientIp(req: Request): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown'
-  )
+  const xff = req.headers.get('x-forwarded-for')
+  if (xff) {
+    const ips = xff.split(',').map(s => s.trim())
+    if (ips.length) return ips[ips.length - 1]
+  }
+  return req.headers.get('x-real-ip') || 'unknown'
 }
 
 export function tooManyRequests(rl: RateLimitResult): NextResponse {

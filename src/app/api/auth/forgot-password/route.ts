@@ -19,7 +19,11 @@ const GENERIC_OK = { success: true, message: 'Si un compte existe, vous recevrez
 
 function appOrigin(request: Request): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '')
-  return configured || new URL(request.url).origin
+  if (!configured) {
+    // Sécurité : refuser plutôt que de basculer sur l'en-tête Host (attaque d'empoisonnement de lien de réinitialisation)
+    throw new Error('NEXT_PUBLIC_APP_URL non configuré : impossible de générer le lien de réinitialisation')
+  }
+  return configured
 }
 
 export async function POST(request: Request) {
