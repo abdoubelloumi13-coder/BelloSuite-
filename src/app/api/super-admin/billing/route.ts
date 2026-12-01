@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/api-auth'
 import { prisma } from '@/lib/db'
 import { tenantInvoice, activityScore, withUserPricing, billingSettings } from '@/lib/super-admin/billing'
+import { tenantModules, readModuleAccess, readSeatLimit, moduleUsage, type SeatUser } from '@/lib/module-access'
 
 type Group = { tenantId: string; _count: { _all: number }; _max: { createdAt: Date | null } }
 
@@ -26,9 +27,9 @@ export async function GET(req: Request) {
     const since = new Date(Date.now() - 30 * 86_400_000)
     const agg = { by: ['tenantId'] as const, where: { createdAt: { gte: since } }, _count: { _all: true }, _max: { createdAt: true } }
     const [tenants, modules, users, invoices, pos, entries, payslips] = await Promise.all([
-      prisma.tenant.findMany({ select: { id: true, name: true, subdomain: true, isActive: true, createdAt: true, email: true, phone: true, city: true, modules: true }, orderBy: { createdAt: 'desc' } }),
+      prisma.tenant.findMany({ select: { id: true, name: true, subdomain: true, isActive: true, createdAt: true, email: true, phone: true, city: true, settings: true, modules: { include: { module: { select: { name: true } } } } }, orderBy: { createdAt: 'desc' } }),
       prisma.module.findMany({ orderBy: { name: 'asc' } }).then(ms => ms.map(withUserPricing)),
-      prisma.user.groupBy({ by: ['tenantId'], where: { isActive: true, tenantId: { not: null } }, _count: { _all: true } }),
+      prisma.user.findMany({ where: { tenantId: { not: null }, role: { not: 'SUPER_ADMIN' } }, select: { tenantId: true, email: true, role: true, isActive: true } }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       grouped(() => (prisma.invoice.groupBy as any)(agg)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,13 +39,22 @@ export async function GET(req: Request) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       grouped(() => (prisma.paySlip.groupBy as any)(agg)),
     ])
-    const usersBy = new Map(users.map(u => [u.tenantId as string, u._count._all]))
+    const usersBy = new Map<string, SeatUser[]>()
+    for (const u of users) {
+      const list = usersBy.get(u.tenantId as string) ?? []
+      list.push({ email: u.email, role: String(u.role), isActive: u.isActive })
+      usersBy.set(u.tenantId as string, list)
+    }
     const now = new Date()
 
     const rows = tenants.map(t => {
-      const activeUsers = usersBy.get(t.id) ?? 0
+      const tenantUsers = usersBy.get(t.id) ?? []
+      const activeUsers = tenantUsers.filter(u => u.isActive).length
       const tms = t.modules.map(m => ({ moduleId: m.moduleId, isEnabled: m.isEnabled, ...billingSettings(m.settings) }))
-      const invoice = tenantInvoice(modules, tms, activeUsers)
+      const enabled = tenantModules(t.modules.filter(m => m.isEnabled).map(m => m.module.name))
+      const usersByModule = moduleUsage(tenantUsers, enabled, readModuleAccess(t.settings))
+      const seatLimit = readSeatLimit(t.settings)
+      const invoice = tenantInvoice(modules, tms, activeUsers, 0.19, usersByModule)
       const counts = {
         invoices: invoices.get(t.id)?._count._all ?? 0,
         posOrders: pos.get(t.id)?._count._all ?? 0,
@@ -56,7 +66,7 @@ export async function GET(req: Request) {
       const docs30d = counts.invoices + counts.posOrders + counts.entries + counts.payslips
       return {
         id: t.id, name: t.name, subdomain: t.subdomain, isActive: t.isActive, createdAt: t.createdAt,
-        email: t.email, phone: t.phone, city: t.city, activeUsers,
+        email: t.email, phone: t.phone, city: t.city, activeUsers, seatLimit, usersByModule,
         modules: tms,
         invoice, activity: { ...counts, docs30d, lastActivity, ...activityScore(docs30d, lastActivity, now) },
       }

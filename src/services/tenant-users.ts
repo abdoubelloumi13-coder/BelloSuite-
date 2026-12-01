@@ -4,6 +4,7 @@
  * ne crée jamais de SUPER_ADMIN, et ne peut pas se retirer lui-même les droits (ni retirer le dernier admin actif).
  */
 import { z } from 'zod'
+import { MODULE_KEYS, type ModuleAccessMap, type ModuleKey } from '@/lib/module-access'
 
 export const TENANT_ROLES = ['ADMIN', 'USER'] as const
 export type TenantRole = typeof TENANT_ROLES[number]
@@ -14,6 +15,8 @@ export const tenantCreateUserSchema = z.object({
   firstName: z.string().trim().max(80).optional().default(''),
   lastName: z.string().trim().max(80).optional().default(''),
   role: z.enum(TENANT_ROLES).default('USER'),
+  /** Modules autorisés (USER) ; absent ou null = tous les modules de l'entreprise. */
+  modules: z.array(z.enum(MODULE_KEYS)).max(MODULE_KEYS.length).nullable().optional(),
 }).strict()
 
 export const tenantUpdateUserSchema = z.object({
@@ -21,6 +24,7 @@ export const tenantUpdateUserSchema = z.object({
   lastName: z.string().trim().max(80).optional(),
   role: z.enum(TENANT_ROLES).optional(),
   isActive: z.boolean().optional(),
+  modules: z.array(z.enum(MODULE_KEYS)).max(MODULE_KEYS.length).nullable().optional(),
 }).strict().refine(d => Object.keys(d).length > 0, { message: 'Aucune modification' })
 
 export type TenantUpdateUser = z.infer<typeof tenantUpdateUserSchema>
@@ -59,4 +63,17 @@ export function userStats(users: Array<{ role: string; isActive: boolean }>) {
     inactive: users.length - active.length,
     admins: active.filter(u => u.role === 'ADMIN').length,
   }
+}
+
+/**
+ * Nouvelle carte des droits après modification d'un utilisateur.
+ * modules = undefined : inchangé ; null : tous les modules (restriction retirée) ; liste : restriction.
+ * Un ADMIN n'a jamais de restriction (son entrée est retirée).
+ */
+export function nextModuleAccess(access: ModuleAccessMap, email: string, role: string, modules: ModuleKey[] | null | undefined): ModuleAccessMap {
+  const key = email.trim().toLowerCase()
+  const next: ModuleAccessMap = { ...access }
+  if (role === 'ADMIN' || modules === null) { delete next[key]; return next }
+  if (modules !== undefined) next[key] = [...new Set(modules)]
+  return next
 }

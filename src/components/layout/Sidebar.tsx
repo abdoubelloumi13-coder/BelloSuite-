@@ -24,6 +24,7 @@ import {
 import { NotificationBell } from '@/components/ui/NotificationBell'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { STOCK_NAV } from '@/components/stock/ui'
+import { moduleForPagePath } from '@/lib/module-access'
 
 // enabledBy : modules dont l'activation suffit à afficher l'entrée (ex. la caisse fait partie du commercial)
 const MODULE_REGISTRY: Record<string, { tKey: string; icon: any; path: string; alwaysVisible?: boolean; enabledBy?: string[] }> = {
@@ -48,9 +49,10 @@ const COMMERCIAL_LINKS = [
   { href: '/commercial/retenue-source?export=tej', tKey: 'Sidebar.tej_export', icon: FileDown },
 ] as const
 
+// La liste vient du serveur, déjà résolue (offres groupées + droits de l'utilisateur) : pas de déduction ici.
 const isModuleEnabled = (key: string, enabled: string[]) => {
   const c = MODULE_REGISTRY[key]
-  return !!c.alwaysVisible || enabled.includes(key) || (c.enabledBy ?? []).some(m => enabled.includes(m))
+  return !!c.alwaysVisible || enabled.includes(key)
 }
 
 export default function Sidebar() {
@@ -64,6 +66,7 @@ export default function Sidebar() {
   const [user, setUser] = useState<any>(null)
   const [enabledModuleNames, setEnabledModuleNames] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [modulesLoaded, setModulesLoaded] = useState(false)
 
   useEffect(() => {
     fetch('/api/auth/session')
@@ -75,7 +78,7 @@ export default function Sidebar() {
           if (data.tenantId) {
             fetch(`/api/tenant/modules?tenantId=${data.tenantId}`)
               .then(r => r.ok ? r.json() : [])
-              .then((names: string[]) => setEnabledModuleNames(names))
+              .then((names: string[]) => { setEnabledModuleNames(Array.isArray(names) ? names : []); setModulesLoaded(Array.isArray(names)) })
               .catch(() => setEnabledModuleNames([]))
           }
         }
@@ -83,6 +86,13 @@ export default function Sidebar() {
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])
+
+  // URL d'un module non souscrit ou non autorisé tapée à la main : retour au tableau de bord
+  useEffect(() => {
+    if (!modulesLoaded) return
+    const mod = moduleForPagePath(pathname || '')
+    if (mod && !enabledModuleNames.includes(mod)) router.replace('/dashboard?acces=module')
+  }, [modulesLoaded, pathname, enabledModuleNames, router])
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'DELETE' })

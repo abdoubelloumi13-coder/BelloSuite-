@@ -1,7 +1,8 @@
 /**
  * Facturation SaaS par module et par entreprise (pur, testable sans base).
  * Prix d'un module = (prix négocié ?? prix catalogue) + utilisateurs au-delà des inclus × prix/utilisateur,
- * puis remise %. Utilisateurs facturés = sièges attribués au module, ou tous les utilisateurs actifs si 0.
+ * puis remise %. Utilisateurs facturés = sièges souscrits pour le module, sinon les utilisateurs actifs
+ * qui ont accès au module (droits par module), sinon tous les utilisateurs actifs.
  */
 export interface BillingModule { id: string; name: string; displayName: string; monthlyPrice: unknown; pricePerUser?: unknown; includedUsers?: number | null }
 export interface BillingTenantModule { moduleId: string; isEnabled: boolean; seats?: number | null; priceOverride?: unknown; discountPercent?: unknown }
@@ -63,11 +64,19 @@ export function moduleCharge(mod: BillingModule, tm: BillingTenantModule, active
 }
 
 /** Facture mensuelle HT d'une entreprise : une ligne par module activé. TVA 19 % sur les services numériques. */
-export function tenantInvoice(modules: BillingModule[], tenantModules: BillingTenantModule[], activeUsers: number, vatRate = 0.19) {
+export function tenantInvoice(
+  modules: BillingModule[], tenantModules: BillingTenantModule[], activeUsers: number, vatRate = 0.19,
+  /** Utilisateurs actifs ayant accès à chaque module (par nom) ; à défaut, tous les utilisateurs actifs. */
+  usersByModule?: Record<string, number>,
+) {
   const byId = new Map(modules.map(m => [m.id, m]))
   const lines = tenantModules
     .filter(tm => tm.isEnabled && byId.has(tm.moduleId))
-    .map(tm => moduleCharge(byId.get(tm.moduleId)!, tm, activeUsers))
+    .map(tm => {
+      const mod = byId.get(tm.moduleId)!
+      const users = usersByModule?.[mod.name.toLowerCase()] ?? activeUsers
+      return moduleCharge(mod, tm, users)
+    })
   const totalHT = r3(lines.reduce((s, l) => s + l.total, 0))
   const tva = r3(totalHT * vatRate)
   return { lines, totalHT, tva, totalTTC: r3(totalHT + tva) }

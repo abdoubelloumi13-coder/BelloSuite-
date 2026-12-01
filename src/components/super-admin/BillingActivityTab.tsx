@@ -13,7 +13,7 @@ interface TM { moduleId: string; isEnabled: boolean; seats: number; priceOverrid
 interface Line { moduleId: string; displayName: string; users: number; extraUsers: number; base: number; usersAmount: number; discount: number; total: number }
 interface TenantRow {
   id: string; name: string; subdomain: string; isActive: boolean; createdAt: string; email: string | null; city: string | null
-  activeUsers: number; modules: TM[]
+  activeUsers: number; seatLimit: number | null; usersByModule: Record<string, number>; modules: TM[]
   invoice: { lines: Line[]; totalHT: number; tva: number; totalTTC: number }
   activity: { invoices: number; posOrders: number; entries: number; payslips: number; docs30d: number; lastActivity: string | null; score: number; idleDays: number | null; status: 'never' | 'active' | 'slowing' | 'dormant' }
 }
@@ -38,6 +38,7 @@ export default function BillingActivityTab() {
   const [sort, setSort] = useState<'mrr' | 'activity' | 'users' | 'recent'>('mrr')
   const [open, setOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, TM>>({})
+  const [seatLimitDraft, setSeatLimitDraft] = useState(0)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [catalogDraft, setCatalogDraft] = useState<Record<string, CatalogModule>>({})
@@ -67,6 +68,7 @@ export default function BillingActivityTab() {
     if (open === t.id) { setOpen(null); return }
     setOpen(t.id)
     const byId = new Map(t.modules.map(m => [m.moduleId, m]))
+    setSeatLimitDraft(t.seatLimit ?? 0)
     setDraft(Object.fromEntries(data!.modules.map(m => [m.id, byId.get(m.id) ?? { moduleId: m.id, isEnabled: false, seats: 0, priceOverride: null, discountPercent: 0 }])))
   }
 
@@ -75,7 +77,7 @@ export default function BillingActivityTab() {
     try {
       const res = await fetch(`/api/super-admin/tenants/${t.id}/modules`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modules: Object.values(draft).map(m => ({ moduleId: m.moduleId, isEnabled: m.isEnabled, seats: Math.max(0, Math.round(m.seats || 0)), priceOverride: m.priceOverride, discountPercent: m.discountPercent || 0 })) }),
+        body: JSON.stringify({ seatLimit: Math.max(0, Math.round(seatLimitDraft || 0)), modules: Object.values(draft).map(m => ({ moduleId: m.moduleId, isEnabled: m.isEnabled, seats: Math.max(0, Math.round(m.seats || 0)), priceOverride: m.priceOverride, discountPercent: m.discountPercent || 0 })) }),
       })
       const json = await res.json().catch(() => null)
       if (!res.ok) { setMsg(json?.error || 'Enregistrement impossible'); return }
@@ -156,7 +158,7 @@ export default function BillingActivityTab() {
                 <div className="col-span-12 md:col-span-3"><p className="font-bold text-white">{t.name}{!t.isActive && <span className="ms-2 text-xs text-red-400">suspendue</span>}</p><p className="text-xs text-zinc-500">{t.subdomain}{t.city ? ` · ${t.city}` : ''}</p></div>
                 <div className="col-span-4 md:col-span-2"><span className={`px-2 py-0.5 rounded-full text-xs font-bold ${st[1]}`}>{st[0]}</span><p className="text-xs text-zinc-500 mt-1">{t.activity.idleDays === null ? '—' : t.activity.idleDays === 0 ? "aujourd'hui" : `il y a ${t.activity.idleDays} j`}</p></div>
                 <div className="col-span-4 md:col-span-2 text-sm text-zinc-300">{t.activity.docs30d} docs / 30 j<div className="h-1.5 bg-zinc-800 rounded-full mt-1"><div className="h-full bg-blue-500 rounded-full" style={{ width: `${t.activity.score}%` }} /></div></div>
-                <div className="col-span-4 md:col-span-1 text-sm text-zinc-300">{t.activeUsers} util.</div>
+                <div className="col-span-4 md:col-span-1 text-sm text-zinc-300">{t.activeUsers}{t.seatLimit ? ` / ${t.seatLimit}` : ''} util.</div>
                 <div className="hidden md:block md:col-span-2 text-xs text-zinc-500 truncate">{t.invoice.lines.map(l => l.displayName).join(', ') || 'Aucun module'}</div>
                 <div className="col-span-10 md:col-span-1 text-end font-black text-white">{dt(t.invoice.totalHT)}</div>
                 <div className="col-span-2 md:col-span-1 flex justify-end text-zinc-500">{open === t.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}</div>
@@ -168,19 +170,25 @@ export default function BillingActivityTab() {
                       <div key={l as string} className="bg-zinc-950 rounded-xl p-3"><p className="text-xs text-zinc-500">{l} (30 j)</p><p className="text-lg font-bold text-white">{v}</p></div>
                     ))}
                   </div>
+                  <div className="flex flex-wrap items-center gap-3 bg-zinc-950 rounded-xl p-3">
+                    <label htmlFor={`seat-${t.id}`} className="text-sm text-zinc-300">Plafond d&apos;utilisateurs actifs (0 = illimité)</label>
+                    <input id={`seat-${t.id}`} type="number" min={0} className={`${inp} max-w-[120px]`} value={seatLimitDraft} onChange={e => setSeatLimitDraft(Number(e.target.value))} />
+                    <span className="text-xs text-zinc-500">{t.activeUsers} actif{t.activeUsers > 1 ? 's' : ''} aujourd&apos;hui{seatLimitDraft > 0 && t.activeUsers > seatLimitDraft ? ' : au-delà du plafond, aucun nouvel utilisateur ne pourra être ajouté' : ''}</span>
+                  </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm min-w-[760px]">
-                      <thead className="text-xs text-zinc-500 uppercase"><tr><th className="py-2 text-start">Module</th><th className="text-start">Activé</th><th className="text-start">Sièges (0 = tous)</th><th className="text-start">Prix négocié HT</th><th className="text-start">Remise %</th><th className="text-end">Mensuel HT</th></tr></thead>
+                      <thead className="text-xs text-zinc-500 uppercase"><tr><th className="py-2 text-start">Module</th><th className="text-start">Activé</th><th className="text-start">Sièges max (0 = illimité)</th><th className="text-start">Prix négocié HT</th><th className="text-start">Remise %</th><th className="text-end">Mensuel HT</th></tr></thead>
                       <tbody>
                         {data.modules.map(m => {
                           const d = draft[m.id]
                           if (!d) return null
-                          const c = moduleCharge(m, d, t.activeUsers)
+                          const used = t.usersByModule?.[m.name] ?? t.activeUsers
+                          const c = moduleCharge(m, d, used)
                           return (
                             <tr key={m.id} className="border-t border-zinc-800">
                               <td className="py-2 text-white">{m.icon} {m.displayName}<p className="text-xs text-zinc-500">{dt(m.monthlyPrice)} + {dt(m.pricePerUser)}/util. au-delà de {m.includedUsers}</p></td>
                               <td><input type="checkbox" checked={d.isEnabled} onChange={e => setDraft({ ...draft, [m.id]: { ...d, isEnabled: e.target.checked } })} aria-label={`Activer ${m.displayName}`} /></td>
-                              <td className="pe-2"><input type="number" min={0} className={inp} value={d.seats} onChange={e => setDraft({ ...draft, [m.id]: { ...d, seats: Number(e.target.value) } })} /></td>
+                              <td className="pe-2"><input type="number" min={0} className={inp} value={d.seats} onChange={e => setDraft({ ...draft, [m.id]: { ...d, seats: Number(e.target.value) } })} />{d.isEnabled && <p className={`text-xs mt-0.5 ${d.seats > 0 && used > d.seats ? 'text-red-400' : 'text-zinc-500'}`}>{used} avec accès</p>}</td>
                               <td className="pe-2"><input type="number" min={0} step="0.001" placeholder="catalogue" className={inp} value={d.priceOverride ?? ''} onChange={e => setDraft({ ...draft, [m.id]: { ...d, priceOverride: e.target.value === '' ? null : Number(e.target.value) } })} /></td>
                               <td className="pe-2"><input type="number" min={0} max={100} className={inp} value={d.discountPercent} onChange={e => setDraft({ ...draft, [m.id]: { ...d, discountPercent: Number(e.target.value) } })} /></td>
                               <td className="text-end text-white">{d.isEnabled ? `${dt(c.total)}` : '—'}{d.isEnabled && c.extraUsers > 0 && <p className="text-xs text-zinc-500">{c.users} util. dont {c.extraUsers} en sus</p>}</td>

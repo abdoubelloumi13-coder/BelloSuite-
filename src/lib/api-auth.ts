@@ -118,14 +118,19 @@ export async function requireTenant(
   if ('error' in ctx) return jsonError(ctx.error, ctx.status)
   // Collaborateur de cabinet dans le dossier d'un client : accès revérifié en base (révocation immédiate)
   // Le rôle dans le dossier est dérivé du rôle ACTUEL dans le cabinet (OWNER → ADMIN, STAFF → USER limité).
+  let finalCtx: TenantContext = ctx
   if (isFirmClientSession(session)) {
     const { firmSessionRole } = await import('./firm-access')
     const firmRole = await firmSessionRole(session)
     if (!firmRole) return jsonError('Accès du cabinet révoqué', 403)
     const role = firmEffectiveRole(firmRole)
-    return { user: { ...ctx.user, role, firmRole }, tenantId: ctx.tenantId, userRole: role }
+    finalCtx = { user: { ...ctx.user, role, firmRole }, tenantId: ctx.tenantId, userRole: role }
   }
-  return ctx
+  // Modules : souscrits par l'entreprise ET autorisés pour l'utilisateur (droits par module)
+  const { checkRequestModule } = await import('./module-guard')
+  const denied = await checkRequestModule(req, finalCtx)
+  if (denied) return jsonError(denied.error, denied.status)
+  return finalCtx
 }
 
 export function hasRole(session: Pick<SessionPayload, 'role'>, roles: Role[]): boolean {

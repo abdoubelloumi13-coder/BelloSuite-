@@ -3,7 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { parseBody } from '@/lib/api'
 import { handleApiError } from '@/lib/errors'
 import { prisma } from '@/lib/db'
-import { tenantUpdateUserSchema, checkTenantUserChange } from '@/services/tenant-users'
+import { tenantUpdateUserSchema, checkTenantUserChange, nextModuleAccess } from '@/services/tenant-users'
+import { loadTenantModuleState, saveModuleAccess, loadSeatUsers } from '@/lib/module-guard'
+import { userModules, moduleUsage, checkSeats, increasedModules } from '@/lib/module-access'
 import { logAudit, clientIp } from '@/lib/super-admin-audit'
 import { invalidateIdentityCache } from '@/lib/session-guard'
 
@@ -27,21 +29,41 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const refused = checkTenantUserChange({ actorEmail: ctx.user.email, tenantId: ctx.tenantId, target, change, activeAdmins })
     if (refused) return NextResponse.json({ error: refused }, { status: 400 })
 
-    const user = await prisma.user.update({
+    // Droits par module et sièges : on simule l'état après modification et on contrôle les plafonds
+    const { modules, ...userChange } = change
+    const state = await loadTenantModuleState(ctx.tenantId, true)
+    const newRole = userChange.role ?? target.role
+    const access = nextModuleAccess(state.access, target.email, newRole, modules)
+    const before = await loadSeatUsers(ctx.tenantId)
+    const after = before.map(u => u.email.toLowerCase() === target.email.toLowerCase() ? { ...u, role: newRole, isActive: userChange.isActive ?? u.isActive } : u)
+    const touched = increasedModules(moduleUsage(before, state.enabled, state.access), moduleUsage(after, state.enabled, access))
+    const reactivates = userChange.isActive === true && !target.isActive
+    const seatError = checkSeats({ users: after, enabled: state.enabled, access, seatLimit: state.seatLimit, moduleSeats: state.moduleSeats, touched, addsActiveUser: reactivates })
+    if (seatError) return NextResponse.json({ error: seatError, code: 'SEAT_LIMIT' }, { status: 409 })
+
+    const user = Object.keys(userChange).length ? await prisma.user.update({
       where: { id },
-      data: change,
+      data: userChange,
+      select: { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true, createdAt: true, updatedAt: true },
+    }) : await prisma.user.findUniqueOrThrow({
+      where: { id },
       select: { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true, createdAt: true, updatedAt: true },
     })
+    const accessChanged = JSON.stringify(access) !== JSON.stringify(state.access)
+    if (accessChanged) await saveModuleAccess(ctx.tenantId, access)
     invalidateIdentityCache({ email: user.email })
     const actorId = await actorPrismaId(ctx.user.email)
     if (actorId) {
       const ip = clientIp(req)
       if (change.isActive !== undefined && change.isActive !== target.isActive)
         await logAudit(actorId, change.isActive ? 'TENANT_USER_ACTIVATE' : 'TENANT_USER_DEACTIVATE', { target: 'user', targetId: id, tenantId: ctx.tenantId, ip })
+      if (accessChanged && modules !== undefined)
+        await logAudit(actorId, 'TENANT_USER_MODULES', { target: 'user', targetId: id, tenantId: ctx.tenantId, details: { modules: modules ?? 'all' }, ip })
       if (change.role !== undefined && change.role !== target.role)
         await logAudit(actorId, 'TENANT_USER_ROLE_CHANGE', { target: 'user', targetId: id, tenantId: ctx.tenantId, details: { from: target.role, to: change.role }, ip })
     }
-    return NextResponse.json(user)
+    const effective = userModules({ role: String(user.role), email: user.email, enabled: state.enabled, access })
+    return NextResponse.json({ ...user, modules: effective.modules, restricted: effective.restricted })
   } catch (err) {
     return handleApiError(err, 'PATCH tenant user')
   }

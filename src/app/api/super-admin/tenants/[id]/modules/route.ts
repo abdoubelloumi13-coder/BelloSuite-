@@ -1,5 +1,6 @@
 /**
- * PUT /api/super-admin/tenants/[id]/modules { modules: [{ moduleId, isEnabled }] }
+ * PUT /api/super-admin/tenants/[id]/modules { modules: [{ moduleId, isEnabled, seats?, ... }], seatLimit? }
+ * seatLimit : plafond d'utilisateurs actifs de l'entreprise (0 = illimité), stocké dans Tenant.settings.billing.
  * Active / désactive les modules d'une entreprise (super admin uniquement, journalisé).
  * Remplace l'ancienne Server Action `toggleTenantModule`, appelable sans authentification.
  */
@@ -10,6 +11,7 @@ import { parseBody } from '@/lib/api'
 import { prisma } from '@/lib/db'
 import { Prisma } from '@prisma/client'
 import { logAudit, clientIp } from '@/lib/super-admin-audit'
+import { invalidateModuleState } from '@/lib/module-guard'
 
 const schema = z.object({
   modules: z.array(z.object({
@@ -19,6 +21,7 @@ const schema = z.object({
     priceOverride: z.number().min(0).max(1_000_000).nullable().optional(),
     discountPercent: z.number().min(0).max(100).optional(),
   }).strict()).max(100),
+  seatLimit: z.number().int().min(0).max(10000).optional(),
 }).strict()
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +34,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const data = parseBody(schema, body)
     if (data instanceof NextResponse) return data
 
-    const tenant = await prisma.tenant.findUnique({ where: { id }, select: { id: true } })
+    const tenant = await prisma.tenant.findUnique({ where: { id }, select: { id: true, settings: true } })
     if (!tenant) return NextResponse.json({ error: 'Entreprise introuvable' }, { status: 404 })
     const ids = data.modules.map(m => m.moduleId)
     const known = await prisma.module.count({ where: { id: { in: ids } } })
@@ -53,9 +56,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       update: { isEnabled: m.isEnabled, settings: nextSettings(m) },
       create: { tenantId: id, moduleId: m.moduleId, isEnabled: m.isEnabled, settings: nextSettings(m) },
     })))
+    if (data.seatLimit !== undefined) {
+      const cur = (tenant.settings && typeof tenant.settings === 'object' ? tenant.settings : {}) as Record<string, unknown>
+      const billing = { ...((cur.billing as Record<string, unknown>) ?? {}), seatLimit: data.seatLimit }
+      await prisma.tenant.update({ where: { id }, data: { settings: { ...cur, billing } as Prisma.InputJsonValue } })
+    }
+    invalidateModuleState(id)
     await logAudit(auth.id, 'TENANT_MODULES_UPDATE', {
       target: 'tenant', targetId: id, tenantId: id,
-      details: { enabled: data.modules.filter(m => m.isEnabled).map(m => m.moduleId), changes: data.modules }, ip: clientIp(req),
+      details: { enabled: data.modules.filter(m => m.isEnabled).map(m => m.moduleId), changes: data.modules, seatLimit: data.seatLimit }, ip: clientIp(req),
     })
     return NextResponse.json({ ok: true })
   } catch (err) {
