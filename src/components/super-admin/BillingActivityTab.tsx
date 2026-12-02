@@ -13,6 +13,7 @@ interface TM { moduleId: string; isEnabled: boolean; seats: number; priceOverrid
 interface Line { moduleId: string; displayName: string; users: number; extraUsers: number; base: number; usersAmount: number; discount: number; total: number }
 interface TenantRow {
   id: string; name: string; subdomain: string; isActive: boolean; createdAt: string; email: string | null; city: string | null
+  subscription: { status: 'trial' | 'active' | 'manual'; trialEndsAt: string | null; paidUntil: string | null; access: 'ok' | 'due_soon' | 'grace' | 'locked'; daysLeft: number | null; lastPayment: { amount: number; months: number; provider: string; paidAt?: string } | null }
   activeUsers: number; seatLimit: number | null; usersByModule: Record<string, number>; modules: TM[]
   invoice: { lines: Line[]; totalHT: number; tva: number; totalTTC: number }
   activity: { invoices: number; posOrders: number; entries: number; payslips: number; docs30d: number; lastActivity: string | null; score: number; idleDays: number | null; status: 'never' | 'active' | 'slowing' | 'dormant' }
@@ -23,6 +24,50 @@ interface Data {
 }
 
 const dt = (v: number) => new Intl.NumberFormat('fr-TN', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v || 0)
+const SUB: Record<TenantRow['subscription']['status'], string> = { trial: 'Essai', active: 'Payé', manual: 'Manuel' }
+const ACCESS: Record<TenantRow['subscription']['access'], string> = { ok: 'text-emerald-400', due_soon: 'text-amber-400', grace: 'text-orange-400', locked: 'text-red-400' }
+const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('fr-TN') : '—')
+
+/** Gestion manuelle de l'abonnement : essai, règlement hors ligne, date payée, hors abonnement. */
+function SubscriptionPanel({ t, onDone }: { t: TenantRow; onDone: () => void }) {
+  const [months, setMonths] = useState(1)
+  const [date, setDate] = useState('')
+  const [note, setNote] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async (body: Record<string, unknown>) => {
+    setBusy(true); setMsg('')
+    try {
+      const res = await fetch(`/api/super-admin/tenants/${t.id}/subscription`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const j = await res.json().catch(() => null)
+      if (!res.ok) { setMsg(j?.error || 'Mise à jour impossible'); return }
+      setMsg('Abonnement mis à jour'); onDone()
+    } finally { setBusy(false) }
+  }
+  const s = t.subscription
+  const inp = 'bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1.5 text-sm text-white'
+  const btn = 'px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white disabled:opacity-50'
+  return (
+    <div className="bg-zinc-950 rounded-xl p-3 space-y-3">
+      <p className="text-sm text-zinc-300">Abonnement : <span className="font-bold text-white">{SUB[s.status]}</span>
+        {s.status === 'trial' && <> jusqu&apos;au {day(s.trialEndsAt)}</>}{s.status === 'active' && <> jusqu&apos;au {day(s.paidUntil)}</>}
+        {s.daysLeft !== null && <span className={`ms-2 font-bold ${ACCESS[s.access]}`}>{s.access === 'locked' ? 'lecture seule' : s.daysLeft >= 0 ? `${s.daysLeft} j restants` : `échu depuis ${-s.daysLeft} j`}</span>}
+        {s.lastPayment && <span className="ms-2 text-xs text-zinc-500">dernier règlement : {dt(s.lastPayment.amount / 1000)} DT ({s.lastPayment.months} mois, {s.lastPayment.provider}) le {day(s.lastPayment.paidAt ?? null)}</span>}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={months} onChange={e => setMonths(Number(e.target.value))} className={inp} aria-label="Durée réglée">{[1, 3, 6, 12].map(m => <option key={m} value={m}>{m} mois</option>)}</select>
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note (virement, chèque…)" className={`${inp} w-48`} />
+        <button disabled={busy} onClick={() => send({ action: 'paid', months, note: note || undefined })} className={btn}>Enregistrer un règlement</button>
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} className={inp} aria-label="Date" />
+        <button disabled={busy || !date} onClick={() => send({ action: 'trial', trialEndsAt: new Date(date).toISOString() })} className={btn}>Essai jusqu&apos;à</button>
+        <button disabled={busy || !date} onClick={() => send({ action: 'paid_until', paidUntil: new Date(date).toISOString() })} className={btn}>Payé jusqu&apos;à</button>
+        <button disabled={busy} onClick={() => send({ action: 'manual' })} className={btn}>Hors abonnement</button>
+        {msg && <span className="text-xs text-zinc-400">{msg}</span>}
+      </div>
+    </div>
+  )
+}
+
 const STATUS: Record<TenantRow['activity']['status'], [string, string]> = {
   active: ['Actif', 'bg-emerald-500/15 text-emerald-400'],
   slowing: ['Ralentit', 'bg-amber-500/15 text-amber-400'],
@@ -156,7 +201,7 @@ export default function BillingActivityTab() {
             <div key={t.id} className="bg-zinc-900/40 border border-zinc-800 rounded-2xl">
               <button onClick={() => toggleOpen(t)} className="w-full grid grid-cols-12 gap-3 items-center p-4 text-start">
                 <div className="col-span-12 md:col-span-3"><p className="font-bold text-white">{t.name}{!t.isActive && <span className="ms-2 text-xs text-red-400">suspendue</span>}</p><p className="text-xs text-zinc-500">{t.subdomain}{t.city ? ` · ${t.city}` : ''}</p></div>
-                <div className="col-span-4 md:col-span-2"><span className={`px-2 py-0.5 rounded-full text-xs font-bold ${st[1]}`}>{st[0]}</span><p className="text-xs text-zinc-500 mt-1">{t.activity.idleDays === null ? '—' : t.activity.idleDays === 0 ? "aujourd'hui" : `il y a ${t.activity.idleDays} j`}</p></div>
+                <div className="col-span-4 md:col-span-2"><span className={`px-2 py-0.5 rounded-full text-xs font-bold ${st[1]}`}>{st[0]}</span><span className={`ms-2 text-xs font-bold ${ACCESS[t.subscription.access]}`}>{SUB[t.subscription.status]}</span><p className="text-xs text-zinc-500 mt-1">{t.activity.idleDays === null ? '—' : t.activity.idleDays === 0 ? "aujourd'hui" : `il y a ${t.activity.idleDays} j`}</p></div>
                 <div className="col-span-4 md:col-span-2 text-sm text-zinc-300">{t.activity.docs30d} docs / 30 j<div className="h-1.5 bg-zinc-800 rounded-full mt-1"><div className="h-full bg-blue-500 rounded-full" style={{ width: `${t.activity.score}%` }} /></div></div>
                 <div className="col-span-4 md:col-span-1 text-sm text-zinc-300">{t.activeUsers}{t.seatLimit ? ` / ${t.seatLimit}` : ''} util.</div>
                 <div className="hidden md:block md:col-span-2 text-xs text-zinc-500 truncate">{t.invoice.lines.map(l => l.displayName).join(', ') || 'Aucun module'}</div>
@@ -170,6 +215,7 @@ export default function BillingActivityTab() {
                       <div key={l as string} className="bg-zinc-950 rounded-xl p-3"><p className="text-xs text-zinc-500">{l} (30 j)</p><p className="text-lg font-bold text-white">{v}</p></div>
                     ))}
                   </div>
+                  <SubscriptionPanel t={t} onDone={load} />
                   <div className="flex flex-wrap items-center gap-3 bg-zinc-950 rounded-xl p-3">
                     <label htmlFor={`seat-${t.id}`} className="text-sm text-zinc-300">Plafond d&apos;utilisateurs actifs (0 = illimité)</label>
                     <input id={`seat-${t.id}`} type="number" min={0} className={`${inp} max-w-[120px]`} value={seatLimitDraft} onChange={e => setSeatLimitDraft(Number(e.target.value))} />

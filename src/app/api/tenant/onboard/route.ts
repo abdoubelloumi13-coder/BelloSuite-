@@ -16,6 +16,8 @@ import { createSessionCookie } from '@/lib/session'
 import { parseBody, handleApiError } from '@/lib/api'
 import { slugifySubdomain } from '@/lib/onboarding'
 import { enforceRateLimits } from '@/lib/rate-limit-persistent'
+import { newTrial, writeSubscription } from '@/lib/subscription'
+import type { Prisma } from '@prisma/client'
 
 export const runtime = 'nodejs'
 
@@ -99,6 +101,8 @@ export async function POST(req: Request) {
           phone: data.phone || null,
           email: data.email || null,
           isActive: true,
+          // Essai gratuit de 14 jours, puis abonnement (lecture seule si non réglé)
+          settings: writeSubscription({}, newTrial()) as Prisma.InputJsonValue,
         },
       })
 

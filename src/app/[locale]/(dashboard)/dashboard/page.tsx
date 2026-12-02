@@ -24,6 +24,7 @@ import { useTrendData } from '@/hooks/useTrendData'
 import { useSession } from '@/hooks/useSession'
 import { QuickActions } from '@/components/dashboard/QuickActions'
 import { AnomaliesWidget } from '@/components/dashboard/AnomaliesWidget'
+import { ExecutiveSummary } from '@/components/dashboard/ExecutiveSummary'
 import { LineChartWrapper, BarChartWrapper } from '@/components/ui/charts'
 
 function formatCurrency(value: number): string {
@@ -154,6 +155,9 @@ export default function DashboardSummary() {
           </div>
         </div>
       </div>
+
+      {/* Vue dirigeant : administrateur uniquement (masquée si l'API refuse) */}
+      <ExecutiveSummary />
 
       {/* KPI Cards with real data */}
       <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4">

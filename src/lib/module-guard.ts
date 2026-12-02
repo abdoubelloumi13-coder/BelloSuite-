@@ -9,12 +9,15 @@ import {
   isModuleKey, type ModuleKey, type ModuleAccessMap,
 } from './module-access'
 import { billingSettings } from './super-admin/billing'
+import { readSubscription, accessState, blockedBySubscription, type AccessState } from './subscription'
 
 export interface TenantModuleState {
   enabled: ModuleKey[]
   access: ModuleAccessMap
   seatLimit: number | null
   moduleSeats: Partial<Record<ModuleKey, number>>
+  /** État de l'abonnement (essai, payé, échu) : « locked » = lecture seule. */
+  subscription: AccessState
 }
 
 const TTL_MS = 30_000
@@ -42,6 +45,7 @@ export async function loadTenantModuleState(tenantId: string, fresh = false): Pr
     access: readModuleAccess(tenant?.settings),
     seatLimit: readSeatLimit(tenant?.settings),
     moduleSeats,
+    subscription: accessState(readSubscription(tenant?.settings)).state,
   }
   if (cache.size > 5000) cache.clear()
   cache.set(tenantId, { at: Date.now(), value })
@@ -68,9 +72,12 @@ export async function checkRequestModule(
   if (!req?.url || ctx.userRole === 'SUPER_ADMIN' || ctx.user?.demo) return null
   let pathname: string
   try { pathname = new URL(req.url).pathname } catch { return null }
-  if (!pathname.startsWith('/api/')) return null
+  if (!pathname.startsWith('/api/') || pathname.startsWith('/api/super-admin/')) return null
   try {
     const state = await loadTenantModuleState(ctx.tenantId)
+    if (blockedBySubscription(state.subscription, pathname, req.method || 'GET')) {
+      return { error: 'Abonnement échu : votre espace est en lecture seule. Réglez votre abonnement (menu Abonnement) pour continuer à saisir.', status: 402 }
+    }
     const allowed = ctx.user.firmId
       ? state.enabled
       : userModules({ role: ctx.userRole, email: ctx.user.email, enabled: state.enabled, access: state.access }).modules

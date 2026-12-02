@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/api-auth'
 import { prisma } from '@/lib/db'
 import { tenantInvoice, activityScore, withUserPricing, billingSettings } from '@/lib/super-admin/billing'
+import { readSubscription, accessState } from '@/lib/subscription'
 import { tenantModules, readModuleAccess, readSeatLimit, moduleUsage, type SeatUser } from '@/lib/module-access'
 
 type Group = { tenantId: string; _count: { _all: number }; _max: { createdAt: Date | null } }
@@ -67,6 +68,7 @@ export async function GET(req: Request) {
       return {
         id: t.id, name: t.name, subdomain: t.subdomain, isActive: t.isActive, createdAt: t.createdAt,
         email: t.email, phone: t.phone, city: t.city, activeUsers, seatLimit, usersByModule,
+        subscription: (() => { const sub = readSubscription(t.settings); const a = accessState(sub, now); return { status: sub.status, trialEndsAt: sub.trialEndsAt ?? null, paidUntil: sub.paidUntil ?? null, access: a.state, daysLeft: a.daysLeft, lastPayment: sub.payments.find(p => p.status === 'paid') ?? null } })(),
         modules: tms,
         invoice, activity: { ...counts, docs30d, lastActivity, ...activityScore(docs30d, lastActivity, now) },
       }

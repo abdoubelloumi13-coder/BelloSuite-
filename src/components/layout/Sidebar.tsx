@@ -20,7 +20,7 @@ import {
   ShieldAlert,
   Target,
   Menu,
-  X, Briefcase, FolderKanban, Receipt, FileDown, Settings } from 'lucide-react'
+  X, Briefcase, FolderKanban, Receipt, FileDown, Settings, CreditCard } from 'lucide-react'
 import { NotificationBell } from '@/components/ui/NotificationBell'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { STOCK_NAV } from '@/components/stock/ui'
@@ -281,6 +281,10 @@ export default function Sidebar() {
         <Link href="/settings" title={t('Sidebar.settings')} className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${pathname.startsWith('/settings') || pathname.startsWith('/users') ? 'bg-teal-500/10 text-teal-400' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50'}`}>
           <Settings className="w-5 h-5 flex-shrink-0" />
           {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow">{t('Sidebar.settings')}</span>}
+        </Link>
+        <Link href="/billing" title={t('Sidebar.billing')} className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${pathname.startsWith('/billing') ? 'bg-teal-500/10 text-teal-400' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50'}`}>
+          <CreditCard className="w-5 h-5 flex-shrink-0" />
+          {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow">{t('Sidebar.billing')}</span>}
         </Link>
       </div>
 

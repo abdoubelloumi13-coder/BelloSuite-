@@ -23,6 +23,8 @@ const PUBLIC_API_PATTERNS = [
   '/api/auth/session',
   '/api/auth/demo',
   '/api/health',
+  // Webhooks Konnect / Flouci : sans cookie, le paiement est toujours revérifié auprès de la passerelle
+  '/api/billing/webhook/',
   // /api/cron/* n'a pas de cookie : protégé dans la route par CRON_SECRET (checkCronSecret)
   '/api/cron/',
 ]
