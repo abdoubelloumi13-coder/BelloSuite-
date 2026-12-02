@@ -30,7 +30,14 @@ interface Statements {
     impotSurBenefices: number
     resultatNet: number
   }
+  flux?: {
+    exploitation: Flow[]; totalExploitation: number
+    investissement: Flow[]; totalInvestissement: number
+    financement: Flow[]; totalFinancement: number
+    variation: number; tresorerieDebut: number; tresorerieFin: number; ecart: number
+  }
 }
+interface Flow { key: string; label: string; amount: number }
 
 const year = new Date().getFullYear()
 
@@ -46,6 +53,13 @@ export default function FinancialStatementsPage() {
   const fmt = (v: number) =>
     new Intl.NumberFormat(`${locale}-TN`, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v || 0)
   const fmtDate = (d: string) => new Date(d).toLocaleDateString(`${locale}-TN`)
+  const flowLabel = (f: Flow) => (t.has(`cf.${f.key}`) ? t(`cf.${f.key}`) : f.label)
+  const flowRow = (f: Flow) => (
+    <tr key={f.key} className="border-t border-zinc-800/30">
+      <td className="px-4 py-2 text-sm text-zinc-300">{flowLabel(f)}</td>
+      <td className="px-4 py-2 text-end font-mono text-sm text-white">{fmt(f.amount)}</td>
+    </tr>
+  )
   const label = (i: Item) => (t.has(`items.${i.key}`) ? t(`items.${i.key}`) : i.label)
 
   const load = useCallback(async (f: string, tt: string) => {
@@ -204,6 +218,36 @@ export default function FinancialStatementsPage() {
               </table>
             </div>
           </section>
+
+          {data.flux && (
+            <section className="space-y-3 print:break-before-page">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-black text-white">{t('cash_flow', { from: fmtDate(data.from), to: fmtDate(data.to) })}</h2>
+                {Math.abs(data.flux.ecart) > 0.001 && (
+                  <span className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-400">{t('cf_gap', { diff: fmt(data.flux.ecart) })}</span>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500 max-w-3xl">{t('cf_note')}</p>
+              <div className="bg-zinc-900/40 border border-zinc-800/50 rounded-2xl overflow-x-auto max-w-3xl">
+                <table className="w-full min-w-[360px]">
+                  <tbody>
+                    {head(t('cf_operating'), 2)}
+                    {data.flux.exploitation.map(flowRow)}
+                    {sub(t('cf_total_operating'), data.flux.totalExploitation, 2)}
+                    {head(t('cf_investing'), 2)}
+                    {data.flux.investissement.map(flowRow)}
+                    {sub(t('cf_total_investing'), data.flux.totalInvestissement, 2)}
+                    {head(t('cf_financing'), 2)}
+                    {data.flux.financement.map(flowRow)}
+                    {sub(t('cf_total_financing'), data.flux.totalFinancement, 2)}
+                    {sub(t('cf_variation'), data.flux.variation, 2, true)}
+                    {sub(t('cf_opening'), data.flux.tresorerieDebut, 2)}
+                    {sub(t('cf_closing'), data.flux.tresorerieFin, 2, true)}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

@@ -18,6 +18,7 @@ import {
   buildBalanceSheet, buildIncomeStatement, buildClosingLines, r3,
   type StatementLineInput,
 } from '@/lib/financial-statements'
+import { buildCashFlowStatement } from '@/lib/cash-flow-statement'
 
 export const CLOSING_JOURNAL_CODE = 'CLO'
 export const closingReference = (periodId: string) => `CLOTURE:${periodId}`
@@ -51,16 +52,31 @@ async function postedLines(
 /** Bilan arrêté à `to` (cumulatif) + état de résultat de `from` à `to`. */
 export async function getFinancialStatements(tenantId: string, params: { from: Date; to: Date }) {
   const to = endOfDay(params.to)
-  const [balanceLines, resultLines, drafts] = await Promise.all([
+  const cashAccounts = { OR: ['53', '54', '55', '56', '57', '58'].map(p => ({ accountNumber: { startsWith: p } })) }
+  const [balanceLines, resultLines, drafts, cashEntries, openingCash] = await Promise.all([
     postedLines(prisma, tenantId, { lte: to }, false),
     postedLines(prisma, tenantId, { gte: params.from, lte: to }, true),
     prisma.journalEntry.count({ where: { tenantId, isPosted: false, date: { gte: params.from, lte: to } } }),
+    // Écritures de la période qui touchent la trésorerie, avec toutes leurs lignes (contreparties)
+    prisma.journalEntry.findMany({
+      where: { tenantId, isPosted: true, date: { gte: params.from, lte: to }, lines: { some: { account: cashAccounts } } },
+      select: { lines: { select: { debit: true, credit: true, account: { select: { accountNumber: true } } } } },
+    }),
+    prisma.journalEntryLine.findMany({
+      where: { journalEntry: { tenantId, isPosted: true, date: { lt: params.from } }, account: cashAccounts },
+      select: { debit: true, credit: true, account: { select: { accountNumber: true } } },
+    }),
   ])
+  const flux = buildCashFlowStatement(
+    cashEntries.map(e => ({ lines: e.lines.map(l => ({ accountNumber: l.account.accountNumber, debit: Number(l.debit), credit: Number(l.credit) })) })),
+    openingCash.map(l => ({ accountNumber: l.account.accountNumber, debit: Number(l.debit), credit: Number(l.credit) })),
+  )
   return {
     from: params.from.toISOString().slice(0, 10),
     to: params.to.toISOString().slice(0, 10),
     bilan: buildBalanceSheet(balanceLines),
     resultat: buildIncomeStatement(resultLines),
+    flux,
     brouillonsNonValides: drafts,
   }
 }

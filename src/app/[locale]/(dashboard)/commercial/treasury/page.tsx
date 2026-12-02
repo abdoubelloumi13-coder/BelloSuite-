@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { RefreshCw, TrendingUp, Clock, AlertTriangle, DollarSign, Users, BarChart2 } from 'lucide-react'
 import { useSession } from '@/hooks/useSession'
 import { useTranslations, useLocale } from 'next-intl'
+import CashForecastView from '@/components/treasury/CashForecastView'
 
 function StatCard({ label, value, sub, icon: Icon, color }: { label: string; value: string; sub: string; icon: any; color: string }) {
   const colorMap: Record<string, string> = {
@@ -37,7 +38,8 @@ function MiniBar({ value, max, color }: { value: number; max: number; color: str
 export default function TreasuryPage() {
   const t = useTranslations('Commercial.Treasury')
   const locale = useLocale()
-  const { tenantId } = useSession()
+  const { tenantId, session } = useSession()
+  const isAdmin = session?.role === 'ADMIN' || session?.role === 'SUPER_ADMIN'
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
@@ -179,6 +181,9 @@ export default function TreasuryPage() {
           </div>
         </div>
       </div>
+
+      {/* Trésorerie prévisionnelle (administrateur) */}
+      {isAdmin && <CashForecastView tone="light" />}
 
       {/* Monthly Trend */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
