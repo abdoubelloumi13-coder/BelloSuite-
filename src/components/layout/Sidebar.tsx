@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { useTranslations, useLocale } from 'next-intl'
 import {
+  CalendarClock,
   Package,
   ShoppingCart,
   Users,
@@ -214,6 +215,16 @@ export default function Sidebar() {
                       {anActive && <div className="absolute start-0 w-1.5 h-6 bg-teal-500 rounded-e-full transition-all" />}
                       <ShieldAlert className={`w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${anActive ? 'text-teal-400' : ''}`} />
                       {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow animate-in fade-in slide-in-from-start duration-300">{t('Sidebar.anomalies')}</span>}
+                    </Link>
+                  )
+                })()}
+                {module.key === 'dashboard' && (() => {
+                  const dcActive = pathname === '/declarations' || pathname.startsWith('/declarations/')
+                  return (
+                    <Link href="/declarations" title={t('Sidebar.declarations')} className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group relative overflow-hidden ${dcActive ? 'bg-teal-500/10 text-teal-400' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50'}`}>
+                      {dcActive && <div className="absolute start-0 w-1.5 h-6 bg-teal-500 rounded-e-full transition-all" />}
+                      <CalendarClock className={`w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${dcActive ? 'text-teal-400' : ''}`} />
+                      {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow animate-in fade-in slide-in-from-start duration-300">{t('Sidebar.declarations')}</span>}
                     </Link>
                   )
                 })()}

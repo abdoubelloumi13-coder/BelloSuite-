@@ -2,6 +2,7 @@
  * GET /api/cron/billing — chaque jour (Vercel Cron, Authorization: Bearer CRON_SECRET).
  * Relances e-mail aux administrateurs à J-7, J-3, J-1, J0 de la fin d'essai ou de période payée,
  * puis le jour du passage en lecture seule. Chaque relance n'est envoyée qu'une fois (clé enregistrée).
+ * Rappels des échéances fiscales et sociales (J-7, J-1, J0) aux administrateurs (services/declarations).
  * Aucune suspension n'est écrite : la lecture seule découle de la date (src/lib/subscription.ts).
  */
 import { NextRequest, NextResponse } from 'next/server'
@@ -10,6 +11,7 @@ import { checkCronSecret } from '@/lib/api-auth'
 import { sendMail } from '@/lib/mailer'
 import { readSubscription, reminderDue, withReminder, reminderText } from '@/lib/subscription'
 import { updateSubscription, tenantAdminEmails, tenantMonthly } from '@/services/subscription-service'
+import { sendFiscalReminders } from '@/services/declarations'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -39,5 +41,9 @@ export async function GET(req: NextRequest) {
       summary.push({ tenantId: t.id, error: (e as Error)?.message })
     }
   }
-  return NextResponse.json({ checked: tenants.length, sent: summary })
+  let fiscal: unknown = []
+  try {
+    fiscal = await sendFiscalReminders(new Date(), (to, subject, html, text) => sendMail({ to, subject, html, text }), Math.max(0, deadline - Date.now() - 5_000))
+  } catch (e) { console.error('[cron billing] rappels fiscaux', e) }
+  return NextResponse.json({ checked: tenants.length, sent: summary, fiscal })
 }
