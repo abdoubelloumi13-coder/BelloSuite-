@@ -6,6 +6,8 @@
  * Sans clé : `aiProvider()` renvoie null et la fonctionnalité reste 100 % déterministe.
  * Le contenu de la facture n'est jamais journalisé ni stocké.
  */
+import { chat, GROQ_BASE, type LlmProvider } from './llm/client'
+import { envExtraProviders, providerKind } from './llm/config'
 import { z } from 'zod'
 import { near, parseAmount, round3, type AiInvoice, type InvoiceExtraction } from '@/lib/invoice-extract'
 
@@ -146,14 +148,20 @@ export const extractRequestSchema = z.object({
   image: z.string().max(4_200_000).regex(/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/).nullable().optional(),
 })
 
-export type AiProvider = { name: 'gemini' | 'groq' | 'parseflow'; key: string; model: string }
+/** Fournisseur IA : Gemini, ParseFlow ou toute API au format OpenAI (voir src/lib/llm). */
+export type AiProvider = LlmProvider
 
-/** Fournisseurs configurés, par ordre d'essai : Gemini puis Groq (repli). */
+/**
+ * Fournisseurs de la plateforme (variables d'environnement), par ordre d'essai : Gemini, Groq, puis les
+ * fournisseurs de AI_PROVIDERS (JSON, voir src/lib/llm/config.ts), puis ParseFlow. Les fournisseurs propres
+ * à une entreprise s'y ajoutent via resolveAiProviders (services/ai-settings).
+ */
 export function aiProviders(env: Record<string, string | undefined> = process.env): AiProvider[] {
   const out: AiProvider[] = []
-  if (env.GEMINI_API_KEY) out.push({ name: 'gemini', key: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL })
-  if (env.GROQ_API_KEY) out.push({ name: 'groq', key: env.GROQ_API_KEY, model: env.GROQ_MODEL || DEFAULT_GROQ_MODEL })
-  if (env.PARSEFLOW_API_KEY) out.push({ name: 'parseflow', key: env.PARSEFLOW_API_KEY, model: env.PARSEFLOW_MODEL || 'parseflow-default' })
+  if (env.GEMINI_API_KEY) out.push({ name: 'gemini', kind: 'gemini', key: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, vision: true, source: 'env' })
+  if (env.GROQ_API_KEY) out.push({ name: 'groq', kind: 'openai', key: env.GROQ_API_KEY, model: env.GROQ_MODEL || DEFAULT_GROQ_MODEL, baseUrl: GROQ_BASE, vision: true, source: 'env' })
+  out.push(...envExtraProviders(env))
+  if (env.PARSEFLOW_API_KEY) out.push({ name: 'parseflow', kind: 'parseflow', key: env.PARSEFLOW_API_KEY, model: env.PARSEFLOW_MODEL || 'parseflow-default', source: 'env' })
   return out
 }
 
@@ -327,12 +335,12 @@ export async function callAiDetailed(p: AiProvider, text: string, image?: string
   const userText = `${PROMPT}${opts.retry ? RETRY_HINT : ''}\n\nTexte OCR :\n"""\n${text.slice(0, 30_000)}\n"""`
   const img = image ? splitDataUrl(image) : null
   let out = ''
-  if (p.name === 'parseflow') {
+  if (providerKind(p) === 'parseflow') {
     budget.used++
     const r = await callParseFlow(image, text)
     return r ? { status: 'ok', result: r, diag: null } : { status: 'http_error', httpStatus: 0 }
   }
-  if (p.name === 'gemini') {
+  if (providerKind(p) === 'gemini') {
     const parts: unknown[] = [{ text: userText }]
     if (img) parts.push({ inline_data: { mime_type: img.mime, data: img.data } })
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`
@@ -351,17 +359,11 @@ export async function callAiDetailed(p: AiProvider, text: string, image?: string
     const json = r.json as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> } | null
     out = json?.candidates?.[0]?.content?.parts?.map((x) => x.text ?? '').join('') ?? ''
   } else {
-    const content: unknown[] = [{ type: 'text', text: userText }]
-    if (img) content.push({ type: 'image_url', image_url: { url: image } })
+    // Format OpenAI (Groq, OpenRouter, Mistral, modèle local…) ; l'image n'est envoyée qu'à un fournisseur avec vision
     budget.used++
-    const r = await postJson(
-      'https://api.groq.com/openai/v1/chat/completions',
-      { Authorization: `Bearer ${p.key}` },
-      { model: p.model, temperature: 0, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: img ? content : userText }] },
-    )
+    const r = await chat({ ...p, kind: 'openai', vision: p.vision ?? p.name === 'groq' }, { user: userText, image, json: true })
     if (!r.ok) return { status: 'http_error', httpStatus: r.status }
-    const json = r.json as { choices?: Array<{ message?: { content?: string } }> } | null
-    out = json?.choices?.[0]?.message?.content ?? ''
+    out = r.text
   }
   const parsed = out ? parseAiJsonDetailed(out) : { result: null, diag: null }
   return parsed.result ? { status: 'ok', result: parsed.result, diag: parsed.diag } : { status: 'invalid' }

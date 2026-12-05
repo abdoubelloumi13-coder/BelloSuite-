@@ -8,10 +8,11 @@
  * Tenant depuis la session, limite par tenant, rien n'est stocké ni journalisé (ni texte ni image).
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { resolveAiProviders } from '@/services/ai-settings'
 import { getApiContext, parseBody } from '@/lib/api'
 import { handleApiError } from '@/lib/errors'
 import { enforceAiLimits } from '@/lib/security/ai-limits'
-import { aiProviders, extractWithAi, extractRequestSchema } from '@/lib/ai-invoice'
+import { extractWithAi, extractRequestSchema } from '@/lib/ai-invoice'
 import { extractInvoice } from '@/lib/invoice-extract'
 
 export const runtime = 'nodejs'
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     const ctx = await getApiContext(req)
     if (ctx instanceof NextResponse) return ctx
 
-    const providers = aiProviders()
+    const providers = await resolveAiProviders(ctx.tenantId)
     if (!providers.length) return NextResponse.json({ available: false })
 
     const len = Number(req.headers.get('content-length') ?? 0)

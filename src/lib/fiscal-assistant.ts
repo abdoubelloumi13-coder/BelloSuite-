@@ -6,6 +6,8 @@
  * → Gemini (repli Groq) → { answer, citations }.
  * Aucun contenu de question n'est journalisé (statuts HTTP / compteurs seulement).
  */
+import { chat } from './llm/client'
+import { providerKind } from './llm/config'
 import { z } from 'zod'
 import { aiProviders, type AiProvider } from './ai-invoice'
 import { embedConfigFromEnv, type EmbedConfig, type FetchLike, type RawDb } from './fiscal-kb-ingest'
@@ -202,7 +204,8 @@ async function postJson(fetchImpl: FetchLike, url: string, headers: Record<strin
 
 /** Appel LLM (texte libre). Renvoie null en cas d'échec — jamais d'exception, jamais de contenu journalisé. */
 export async function callLlm(p: AiProvider, system: string, user: string, fetchImpl: FetchLike): Promise<string | null> {
-  if (p.name === 'gemini') {
+  if (providerKind(p) === 'parseflow') return null
+  if (providerKind(p) === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`
     const r = await postJson(fetchImpl, url, { 'x-goog-api-key': p.key }, {
       systemInstruction: { parts: [{ text: system }] },
@@ -214,17 +217,8 @@ export async function callLlm(p: AiProvider, system: string, user: string, fetch
     const out = json?.candidates?.[0]?.content?.parts?.map((x) => x.text ?? '').join('').trim()
     return out || null
   }
-  const r = await postJson(fetchImpl, 'https://api.groq.com/openai/v1/chat/completions', { Authorization: `Bearer ${p.key}` }, {
-    model: p.model,
-    temperature: 0.1,
-    max_tokens: 1200,
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-  })
-  if (!r.ok) return null
-  const json = r.json as { choices?: Array<{ message?: { content?: string } }> } | null
-  // Certains modèles Groq renvoient un bloc de raisonnement <think>…</think> : on le retire.
-  const out = json?.choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
-  return out || null
+  const r = await chat({ ...p, kind: 'openai' }, { system, user, temperature: 0.1, maxTokens: 1200 }, fetchImpl)
+  return r.ok ? r.text : null
 }
 
 export interface AskDeps {

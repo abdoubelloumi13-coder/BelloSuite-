@@ -5,6 +5,7 @@
  * Session + tenant obligatoires ; 20 questions / heure / tenant. Le contenu des questions n'est jamais journalisé.
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { resolveAiProviders } from '@/services/ai-settings'
 import { getApiContext, parseBody } from '@/lib/api'
 import { handleApiError } from '@/lib/errors'
 import { prisma } from '@/lib/db'
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     const limited = await enforceAiLimits(req, ctx, 'ai-fiscal-assistant', FISCAL_ASSISTANT_LIMIT)
     if (limited) return limited
 
-    const out = await askFiscalAssistant(data.question, { db: prisma }, { codes: data.codes })
+    const out = await askFiscalAssistant(data.question, { db: prisma, providers: await resolveAiProviders(ctx.tenantId) }, { codes: data.codes })
     return NextResponse.json(out)
   } catch (err) {
     return handleApiError(err, 'POST ai fiscal-assistant')

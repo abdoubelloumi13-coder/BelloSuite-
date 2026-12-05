@@ -4,8 +4,8 @@ import { extractInvoice, mergeAiExtraction, emptyExtraction } from '@/lib/invoic
 describe('ai-invoice', () => {
   it('aucun fournisseur sans clé ; Gemini prioritaire ; modèles surchargeables', () => {
     expect(aiProvider({})).toBeNull()
-    expect(aiProvider({ GROQ_API_KEY: 'g' })).toEqual({ name: 'groq', key: 'g', model: DEFAULT_GROQ_MODEL })
-    expect(aiProvider({ GEMINI_API_KEY: 'k', GROQ_API_KEY: 'g' })).toEqual({ name: 'gemini', key: 'k', model: DEFAULT_GEMINI_MODEL })
+    expect(aiProvider({ GROQ_API_KEY: 'g' })).toMatchObject({ name: 'groq', key: 'g', model: DEFAULT_GROQ_MODEL })
+    expect(aiProvider({ GEMINI_API_KEY: 'k', GROQ_API_KEY: 'g' })).toMatchObject({ name: 'gemini', key: 'k', model: DEFAULT_GEMINI_MODEL })
     expect(aiProvider({ GEMINI_API_KEY: 'k', GEMINI_MODEL: 'gemini-3.8-flash' })?.model).toBe('gemini-3.8-flash')
     expect(aiProviders({ GEMINI_API_KEY: 'k', GROQ_API_KEY: 'g' }).map((p) => p.name)).toEqual(['gemini', 'groq'])
     expect(aiProviders({})).toEqual([])

@@ -5,6 +5,8 @@
  * La réponse est validée (zod tolérant + coercition des montants TN), puis ramenée au catalogue du tenant
  * (`finalizeDictation`) : un id inconnu est ignoré. La dictée n'est jamais journalisée ni stockée.
  */
+import { chat } from './llm/client'
+import { providerKind } from './llm/config'
 import { z } from 'zod'
 import { coerceAmount, postJson, type AiProvider } from '@/lib/ai-invoice'
 import { finalizeDictation, type Catalog, type DictatedQuote } from '@/lib/dictate-quote'
@@ -109,7 +111,8 @@ export function parseDictationJson(raw: string): DictatedQuote | null {
 
 async function callProvider(p: AiProvider, prompt: string): Promise<DictatedQuote | null | 'http_error'> {
   let out = ''
-  if (p.name === 'gemini') {
+  if (providerKind(p) === 'parseflow') return 'http_error'
+  if (providerKind(p) === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`
     const body = (schema: boolean) => ({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -122,11 +125,9 @@ async function callProvider(p: AiProvider, prompt: string): Promise<DictatedQuot
     const json = r.json as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> } | null
     out = json?.candidates?.[0]?.content?.parts?.map((x) => x.text ?? '').join('') ?? ''
   } else {
-    const r = await postJson('https://api.groq.com/openai/v1/chat/completions', { Authorization: `Bearer ${p.key}` },
-      { model: p.model, temperature: 0, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] })
+    const r = await chat({ ...p, kind: 'openai' }, { user: prompt, json: true })
     if (!r.ok) return 'http_error'
-    const json = r.json as { choices?: Array<{ message?: { content?: string } }> } | null
-    out = json?.choices?.[0]?.message?.content ?? ''
+    out = r.text
   }
   return out ? parseDictationJson(out) : null
 }

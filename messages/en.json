@@ -108,7 +108,8 @@
     "tej_export": "TEJ export",
     "settings": "Settings",
     "billing": "Subscription",
-    "declarations": "Filings"
+    "declarations": "Filings",
+    "assistant": "AI assistant"
   },
   "Common": {
     "dashboard": "Dashboard",
@@ -3429,6 +3430,10 @@
       "company": {
         "title": "Company profile",
         "desc": "Legal name, tax ID, address, bank account"
+      },
+      "ai": {
+        "title": "Artificial intelligence",
+        "desc": "Fallback LLM providers (Groq, OpenRouter, Mistral, local model…)"
       }
     },
     "modules_title": "Active modules",
@@ -3911,5 +3916,100 @@
     "reminders": "Email reminders for deadlines",
     "save": "Save",
     "settings_note": "TFP: 1% for manufacturing, 2% for other activities."
+  },
+  "AiSettings": {
+    "back": "Settings",
+    "title": "Artificial intelligence",
+    "subtitle": "Choose the providers that take over when Gemini is down or its free quota runs out.",
+    "load_error": "Could not load AI settings",
+    "test_error": "Test failed",
+    "save_error": "Could not save",
+    "saved": "Settings saved",
+    "platform_title": "Platform providers",
+    "platform_list": "Provided by BelloSuite: {list}",
+    "platform_none": "No platform provider.",
+    "use_platform": "Also use the platform providers",
+    "priority_platform": "Platform first, mine as fallback",
+    "priority_tenant": "Mine first",
+    "yours_title": "Your providers (tried in this order)",
+    "yours_none": "No provider added.",
+    "label": "Name",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "get_key": "Get a key",
+    "base_url": "API base URL",
+    "api_key": "API key",
+    "optional": "optional",
+    "key_saved": "Key saved (leave empty to keep it)",
+    "model": "Model",
+    "enabled": "Enabled",
+    "vision": "Reads images (invoice scan)",
+    "test": "Test",
+    "testing": "Testing…",
+    "test_ok": "Answers in {ms} ms",
+    "models_found": "{count} models available",
+    "add": "Add a provider",
+    "local_note": "Local model (Ollama, LM Studio): BelloSuite runs on the Internet, so expose your server through a public https address (Cloudflare tunnel, ngrok…).",
+    "save": "Save",
+    "saving": "Saving…",
+    "privacy_note": "Keys are encrypted and never shown again. Prompts sent to a free provider may be used to train its models."
+  },
+  "Assistant": {
+    "title": "AI assistant",
+    "subtitle": "Questions about your business, accounting entries and payment reminders.",
+    "providers": "AI providers",
+    "error": "Request failed",
+    "tabs": {
+      "ask": "Questions",
+      "impute": "Accounting entry",
+      "reminder": "Reminders"
+    },
+    "examples": {
+      "q1": "Who owes me the most?",
+      "q2": "What is my margin this month?",
+      "q3": "Which items should I restock?",
+      "q4": "How much VAT is due this month?"
+    },
+    "placeholder": "Ask in French, Arabic or English…",
+    "send": "Send",
+    "via": "via {provider}",
+    "no_ai": "answer computed without AI",
+    "working": "Working…",
+    "ask_note": "Answers come from today’s BelloSuite figures. Margin is estimated from product purchase prices.",
+    "subject": "Subject",
+    "imp": {
+      "description": "Transaction",
+      "placeholder": "E.g. STEG electricity bill for November",
+      "amount": "Amount incl. VAT (TND)",
+      "vat": "VAT",
+      "vat_unknown": "Unknown",
+      "counterpart": "Third party (optional)",
+      "go": "Suggest the entry",
+      "account": "Account",
+      "label": "Label",
+      "debit": "Debit",
+      "credit": "Credit",
+      "unbalanced": "Unbalanced entry",
+      "conf_high": "High confidence",
+      "conf_medium": "Medium confidence",
+      "conf_low": "Low confidence",
+      "note": "Suggestion to check: nothing is saved."
+    },
+    "rem": {
+      "client": "Customer",
+      "tone": "Tone",
+      "tones": {
+        "cordial": "Friendly reminder",
+        "firm": "Firm reminder",
+        "formal_notice": "Formal notice"
+      },
+      "channel": "Channel",
+      "lang": "Language",
+      "go": "Draft the reminder",
+      "summary": "{count} unpaid invoice(s), {total} TND",
+      "copy": "Copy",
+      "open_mail": "Open in mail app"
+    }
   }
 }

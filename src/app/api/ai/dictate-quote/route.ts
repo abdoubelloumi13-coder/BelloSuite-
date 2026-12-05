@@ -9,11 +9,11 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { resolveAiProviders } from '@/services/ai-settings'
 import { getApiContext, parseBody } from '@/lib/api'
 import { handleApiError } from '@/lib/errors'
 import { prisma } from '@/lib/db'
 import { enforceAiLimits } from '@/lib/security/ai-limits'
-import { aiProviders } from '@/lib/ai-invoice'
 import { dictateWithAi, MAX_CLIENTS_IN_PROMPT, MAX_PRODUCTS_IN_PROMPT } from '@/lib/ai-dictate'
 import { MAX_TRANSCRIPT, parseDictationLocal, type Catalog } from '@/lib/dictate-quote'
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     if (limited) return limited
 
     const catalog = await loadCatalog(ctx.tenantId)
-    const providers = aiProviders()
+    const providers = await resolveAiProviders(ctx.tenantId)
     if (providers.length) {
       const out = await dictateWithAi(providers, data.transcript, catalog, data.locale)
       if (out) {

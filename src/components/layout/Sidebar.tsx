@@ -21,7 +21,7 @@ import {
   ShieldAlert,
   Target,
   Menu,
-  X, Briefcase, FolderKanban, Receipt, FileDown, Settings, CreditCard } from 'lucide-react'
+  X, Briefcase, FolderKanban, Receipt, FileDown, Settings, CreditCard, Sparkles } from 'lucide-react'
 import { NotificationBell } from '@/components/ui/NotificationBell'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { STOCK_NAV } from '@/components/stock/ui'
@@ -225,6 +225,16 @@ export default function Sidebar() {
                       {dcActive && <div className="absolute start-0 w-1.5 h-6 bg-teal-500 rounded-e-full transition-all" />}
                       <CalendarClock className={`w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${dcActive ? 'text-teal-400' : ''}`} />
                       {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow animate-in fade-in slide-in-from-start duration-300">{t('Sidebar.declarations')}</span>}
+                    </Link>
+                  )
+                })()}
+                {module.key === 'dashboard' && (() => {
+                  const asActive = pathname === '/assistant' || pathname.startsWith('/assistant/')
+                  return (
+                    <Link href="/assistant" title={t('Sidebar.assistant')} className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group relative overflow-hidden ${asActive ? 'bg-teal-500/10 text-teal-400' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50'}`}>
+                      {asActive && <div className="absolute start-0 w-1.5 h-6 bg-teal-500 rounded-e-full transition-all" />}
+                      <Sparkles className={`w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${asActive ? 'text-teal-400' : ''}`} />
+                      {!isCollapsed && <span className="font-semibold text-sm tracking-wide grow animate-in fade-in slide-in-from-start duration-300">{t('Sidebar.assistant')}</span>}
                     </Link>
                   )
                 })()}

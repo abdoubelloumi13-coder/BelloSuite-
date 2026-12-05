@@ -108,7 +108,8 @@
     "tej_export": "Export TEJ",
     "settings": "Paramètres",
     "billing": "Abonnement",
-    "declarations": "Déclarations"
+    "declarations": "Déclarations",
+    "assistant": "Assistant IA"
   },
   "Common": {
     "dashboard": "Tableau de Bord",
@@ -3429,6 +3430,10 @@
       "company": {
         "title": "Profil de l'entreprise",
         "desc": "Raison sociale, matricule fiscal, adresse, RIB"
+      },
+      "ai": {
+        "title": "Intelligence artificielle",
+        "desc": "Fournisseurs LLM de relais (Groq, OpenRouter, Mistral, modèle local…)"
       }
     },
     "modules_title": "Modules actifs",
@@ -3911,5 +3916,100 @@
     "reminders": "Rappels par e-mail des échéances",
     "save": "Enregistrer",
     "settings_note": "TFP : 1 % pour les industries manufacturières, 2 % pour les autres activités."
+  },
+  "AiSettings": {
+    "back": "Paramètres",
+    "title": "Intelligence artificielle",
+    "subtitle": "Choisissez les fournisseurs qui prennent le relais quand Gemini est indisponible ou que son quota gratuit est épuisé.",
+    "load_error": "Impossible de charger les paramètres IA",
+    "test_error": "Test impossible",
+    "save_error": "Enregistrement impossible",
+    "saved": "Paramètres enregistrés",
+    "platform_title": "Fournisseurs de la plateforme",
+    "platform_list": "Fournis par BelloSuite : {list}",
+    "platform_none": "Aucun fournisseur fourni par la plateforme.",
+    "use_platform": "Utiliser aussi les fournisseurs de la plateforme",
+    "priority_platform": "Plateforme d’abord, les miens en relais",
+    "priority_tenant": "Les miens d’abord",
+    "yours_title": "Vos fournisseurs (essayés dans cet ordre)",
+    "yours_none": "Aucun fournisseur ajouté.",
+    "label": "Nom",
+    "up": "Monter",
+    "down": "Descendre",
+    "remove": "Supprimer",
+    "get_key": "Obtenir une clé",
+    "base_url": "Adresse de l’API",
+    "api_key": "Clé API",
+    "optional": "facultative",
+    "key_saved": "Clé enregistrée (laisser vide pour la garder)",
+    "model": "Modèle",
+    "enabled": "Activé",
+    "vision": "Lit les images (scan de factures)",
+    "test": "Tester",
+    "testing": "Test…",
+    "test_ok": "Répond en {ms} ms",
+    "models_found": "{count} modèles disponibles",
+    "add": "Ajouter un fournisseur",
+    "local_note": "Modèle local (Ollama, LM Studio) : BelloSuite tourne sur Internet, il faut donc exposer votre serveur par une adresse publique https (tunnel Cloudflare, ngrok…).",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "privacy_note": "Les clés sont chiffrées et ne sont jamais réaffichées. Les questions envoyées à un fournisseur gratuit peuvent servir à entraîner ses modèles."
+  },
+  "Assistant": {
+    "title": "Assistant IA",
+    "subtitle": "Questions sur votre activité, imputations comptables et relances clients.",
+    "providers": "Fournisseurs IA",
+    "error": "Échec de la demande",
+    "tabs": {
+      "ask": "Questions",
+      "impute": "Imputation",
+      "reminder": "Relances"
+    },
+    "examples": {
+      "q1": "Qui me doit le plus ?",
+      "q2": "Quelle est ma marge du mois ?",
+      "q3": "Quels articles réapprovisionner ?",
+      "q4": "Combien de TVA à payer ce mois ?"
+    },
+    "placeholder": "Posez votre question en français ou en arabe…",
+    "send": "Envoyer",
+    "via": "via {provider}",
+    "no_ai": "réponse calculée sans IA",
+    "working": "En cours…",
+    "ask_note": "Réponses tirées de vos chiffres BelloSuite du jour. Marge estimée avec le prix d’achat des fiches articles.",
+    "subject": "Objet",
+    "imp": {
+      "description": "Opération",
+      "placeholder": "Ex. : facture STEG électricité du mois de novembre",
+      "amount": "Montant TTC (DT)",
+      "vat": "TVA",
+      "vat_unknown": "Inconnue",
+      "counterpart": "Tiers (facultatif)",
+      "go": "Proposer l’écriture",
+      "account": "Compte",
+      "label": "Libellé",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "unbalanced": "Écriture déséquilibrée",
+      "conf_high": "Confiance élevée",
+      "conf_medium": "Confiance moyenne",
+      "conf_low": "Confiance faible",
+      "note": "Proposition à vérifier : rien n’est enregistré."
+    },
+    "rem": {
+      "client": "Client",
+      "tone": "Ton",
+      "tones": {
+        "cordial": "Rappel cordial",
+        "firm": "Relance ferme",
+        "formal_notice": "Mise en demeure"
+      },
+      "channel": "Canal",
+      "lang": "Langue",
+      "go": "Rédiger la relance",
+      "summary": "{count} facture(s) impayée(s), {total} DT",
+      "copy": "Copier",
+      "open_mail": "Ouvrir dans la messagerie"
+    }
   }
 }

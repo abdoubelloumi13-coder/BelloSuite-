@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
-import { Settings, Building2, Users, FileCheck2, Calendar, BookOpen, Warehouse, CheckCircle2, ArrowRight } from 'lucide-react'
+import { Settings, Building2, Users, FileCheck2, Calendar, BookOpen, Warehouse, CheckCircle2, ArrowRight, Bot } from 'lucide-react'
 import { useSession } from '@/hooks/useSession'
 import { CompanyProfileForm } from '@/components/settings/CompanyProfileForm'
 
@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/accounting/periods', key: 'periods', icon: Calendar },
   { href: '/accounting/chart', key: 'chart', icon: BookOpen },
   { href: '/stock/settings', key: 'stock', icon: Warehouse },
+  { href: '/settings/ai', key: 'ai', icon: Bot },
 ] as const
 
 export default function SettingsPage() {
