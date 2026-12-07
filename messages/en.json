@@ -188,7 +188,10 @@
       "generic_error": "Error creating account",
       "connection_error": "Connection error",
       "auth_error": "Authentication error: {error}",
-      "error_prefix": "Error: {error}"
+      "error_prefix": "Error: {error}",
+      "tenant_pending": "Your sign-up is awaiting approval by the BelloSuite team. You will get an email as soon as your workspace is activated.",
+      "tenant_suspended": "Company suspended: contact BelloSuite support.",
+      "account_disabled": "Account disabled."
     },
     "forgot": {
       "intro": "Enter your email address. You will receive a link to reset your password.",
@@ -1257,7 +1260,7 @@
       "trial": "Try it free",
       "demo": "See the demo",
       "meeting": "Request a presentation",
-      "note": "Demo open without sign-up · Sample data · No commitment"
+      "note": "Open demo, no sign-up · 14-day free trial once your sign-up is approved · No commitment"
     },
     "video": {
       "kicker": "2-minute video",
@@ -1334,7 +1337,9 @@
         "Ready for TTN e-invoicing",
         "Payroll with CNSS and IRPP",
         "French, Arabic and English interface",
-        "Amounts in dinars, 3 decimals"
+        "Amounts in dinars, 3 decimals",
+        "VAT, CNSS and employer returns prepared for you",
+        "AI assistant: ask questions in French or Arabic"
       ]
     },
     "modules": {
@@ -1348,7 +1353,7 @@
     },
     "final": {
       "title": "Stop running half of your business.",
-      "text": "Start today. Your first invoices can go out tonight.",
+      "text": "Sign up today. As soon as your workspace is approved, your first invoices can go out the same day.",
       "trial": "Try it free",
       "meeting": "Request a presentation"
     },
@@ -1359,6 +1364,23 @@
     "footer": {
       "rights": "© 2026 BelloSuite. All rights reserved.",
       "contact": "Contact"
+    },
+    "steps": {
+      "title": "How to get started",
+      "items": [
+        {
+          "title": "Create your account",
+          "text": "Your email, your company name and the modules you need."
+        },
+        {
+          "title": "We approve your workspace",
+          "text": "Our team reviews your request and enables your modules. You are notified by email."
+        },
+        {
+          "title": "14-day free trial",
+          "text": "The trial starts on activation. You only pay if you continue."
+        }
+      ]
     }
   },
   "Accounting": {
@@ -2462,7 +2484,7 @@
     "title": "Create your company",
     "company_name": "Company name *",
     "subdomain": "Subdomain (URL) *",
-    "submit": "Create my company",
+    "submit": "Send my request",
     "connection_error": "Connection error",
     "module_names": {
       "commercial": "Sales & invoicing",
@@ -2474,8 +2496,8 @@
       "pos": "Point of sale",
       "accounting": "Accounting"
     },
-    "success_title": "Company created!",
-    "modules": "Modules to enable",
+    "success_title": "Request sent!",
+    "modules": "Requested modules",
     "tax_id": "Tax ID",
     "company_placeholder": "My Company",
     "address_placeholder": "Street, number",
@@ -2484,7 +2506,9 @@
     "phone": "Phone",
     "address": "Address",
     "city": "City",
-    "email": "Email"
+    "email": "Email",
+    "pending_text": "Your workspace will be activated once the BelloSuite team approves it. You will get an email, then your 14-day free trial starts.",
+    "back_home": "Back to home"
   },
   "SuperAdmin": {
     "header": {
@@ -2587,7 +2611,10 @@
       "showing": "Showing {from} to {to} of {total}",
       "tab_audit": "📋 Audit",
       "target": "Target",
-      "tenant": "Tenant"
+      "tenant": "Tenant",
+      "approve": "Approve",
+      "pending": "Pending",
+      "approve_confirm": "Approve \"{name}\"? The requested modules will be enabled and the 14-day trial starts today."
     },
     "create_tenant": {
       "modules_hint": "These modules will be immediately available to the customer",

@@ -5,6 +5,9 @@ import { purgeTenant } from '@/lib/super-admin/tenant-purge'
 import { logAudit, clientIp } from '@/lib/super-admin-audit'
 import { Prisma } from '@prisma/client'
 import { invalidateIdentityCache } from '@/lib/session-guard'
+import { invalidateModuleState } from '@/lib/module-guard'
+import { approvedSettings, readApproval } from '@/lib/tenant-approval'
+import { notifyTenantApproved } from '@/lib/tenant-approval-mail'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireSuperAdmin(req)
@@ -33,21 +36,33 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await req.json()
     const { isActive, name, email, phone, city, address } = body
 
-    const before = await prisma.tenant.findUnique({ where: { id }, select: { isActive: true, name: true } })
+    const before = await prisma.tenant.findUnique({ where: { id }, select: { isActive: true, name: true, settings: true } })
     if (!before) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const tenant = await prisma.tenant.update({
-      where: { id },
-      data: { isActive, name, email, phone, city, address }
+    // Activation d'une entreprise en attente = validation : modules demandés activés, essai de 14 jours démarré.
+    const approving = isActive === true && !before.isActive && readApproval(before.settings)?.status === 'pending'
+
+    const tenant = await prisma.$transaction(async (tx) => {
+      const t = await tx.tenant.update({
+        where: { id },
+        data: {
+          isActive, name, email, phone, city, address,
+          ...(approving ? { settings: approvedSettings(before.settings, auth.email) as Prisma.InputJsonValue } : {}),
+        },
+      })
+      if (approving) await tx.tenantModule.updateMany({ where: { tenantId: id }, data: { isEnabled: true } })
+      return t
     })
     invalidateIdentityCache({ tenantId: id })
+    if (approving) invalidateModuleState(id)
 
     if (isActive !== undefined && isActive !== before.isActive) {
-      await logAudit(auth.id, isActive ? 'TENANT_ACTIVATE' : 'TENANT_SUSPEND', {
+      await logAudit(auth.id, approving ? 'TENANT_APPROVE' : isActive ? 'TENANT_ACTIVATE' : 'TENANT_SUSPEND', {
         target: 'tenant', targetId: id, tenantId: id,
-        details: { from: before.isActive, to: isActive }, ip: clientIp(req),
+        details: { from: before.isActive, to: isActive, ...(approving ? { modules: readApproval(before.settings)?.requestedModules } : {}) }, ip: clientIp(req),
       })
     }
+    if (approving) void notifyTenantApproved(id).catch(() => {})
     return NextResponse.json(tenant)
   } catch (error) {
     return NextResponse.json({ error: 'Failed to update tenant' }, { status: 500 })

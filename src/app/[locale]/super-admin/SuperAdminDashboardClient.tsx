@@ -21,7 +21,7 @@ import { useTranslations, useLocale } from 'next-intl'
 function StatCard({ label, value, trend, icon: Icon, color }: any) {
   return (
     <div className={`bg-zinc-900/40 backdrop-blur-xl rounded-[2rem] p-6 border border-zinc-800/50 hover:border-${color}-500/30 transition-all group overflow-hidden relative`}>
-      <div className={`absolute top-0 right-0 w-40 h-40 bg-${color}-500/5 rounded-full -mr-20 -mt-20 blur-3xl group-hover:bg-${color}-500/10 transition-all`} />
+      <div className={`absolute top-0 end-0 w-40 h-40 bg-${color}-500/5 rounded-full -me-20 -mt-20 blur-3xl group-hover:bg-${color}-500/10 transition-all`} />
       <div className="flex justify-between items-start relative z-10">
         <div className={`p-3 rounded-2xl bg-${color}-500/10 border border-${color}-500/20`}>
           <Icon className={`w-6 h-6 text-${color}-400`} />
@@ -172,7 +172,7 @@ export default function SuperAdminDashboardClient({ stats: initialStats, initial
   const filteredTenants = tenants.filter((t: any) =>
     (t.name?.toLowerCase().includes(search.toLowerCase()) ||
     t.subdomain?.toLowerCase().includes(search.toLowerCase())
-  ) && (!hideInactiveTenants || t.isActive !== false)
+  ) && (!hideInactiveTenants || t.isActive !== false || t.settings?.approval?.status === 'pending')
   )
 
   const filteredUsers = users.filter((u: any) =>
@@ -259,7 +259,7 @@ export default function SuperAdminDashboardClient({ stats: initialStats, initial
                 <Search className="w-4 h-4 absolute start-4 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input type="text" placeholder={ts('search_client')} className="w-full bg-zinc-900 border border-zinc-800 rounded-2xl ps-11 pe-4 py-3 text-sm text-white outline-none focus:border-emerald-500 transition-all" value={search} onChange={e => setSearch(e.target.value)} />
               </div>
-              <label className="flex items-center gap-2 ml-4 text-sm font-bold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap">
+              <label className="flex items-center gap-2 ms-4 text-sm font-bold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap">
                 <input type="checkbox" checked={!hideInactiveTenants} onChange={e => setHideInactiveTenants(!e.target.checked)} className="accent-emerald-500" />
                 <span>{ts('show_inactive')}</span>
               </label>
@@ -301,26 +301,32 @@ export default function SuperAdminDashboardClient({ stats: initialStats, initial
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-xs font-bold text-zinc-300 bg-zinc-800 px-2.5 py-1 rounded-lg">{t.activeModuleIds?.length || t.modules?.filter((m:any)=>m.isEnabled)?.length || 0} modules</span>
+                        <span className="text-xs font-bold text-zinc-300 bg-zinc-800 px-2.5 py-1 rounded-lg">{t.settings?.approval?.status === 'pending' ? `${ts('pending')} · ${t.settings.approval.requestedModules?.length || 0}` : (t.activeModuleIds?.length || t.modules?.filter((m:any)=>m.isEnabled)?.length || 0)} modules</span>
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-xs font-bold text-zinc-400">{t.userCount || t.users?.length || 0} users</span>
                       </td>
                       <td className="px-6 py-4">
+                        {!t.isActive && t.settings?.approval?.status === 'pending' ? (
+                          <button onClick={() => { if (confirm(ts('approve_confirm', { name: t.name }))) void handleToggleTenant(t.id, false) }} title={(t.settings.approval.requestedModules || []).join(', ')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border transition-all bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20">
+                            <ShieldCheck className="w-3 h-3" /> {ts('approve')}
+                          </button>
+                        ) : (
                         <button onClick={() => handleToggleTenant(t.id, t.isActive)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border transition-all ${t.isActive ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                           {t.isActive ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                           {t.isActive ? ts('active') : ts('inactive')}
                         </button>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-end">
-                        <div className="flex items-center gap-2 ml-auto">
+                        <div className="flex items-center gap-2 ms-auto">
                           <button onClick={() => handleOpenTenantDetail(t)} className="flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800 rounded-xl transition-all border border-transparent hover:border-zinc-700" title={ts('details')}>
                             <Eye className="w-4 h-4" />
                           </button>
                           <button onClick={() => { setTenantToDelete(t); setDeleteTenantOpen(true) }} className="flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase text-zinc-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-all border border-transparent hover:border-red-500/30" title={ts('delete')}>
                             <Trash2 className="w-4 h-4" />
                           </button>
-                          <button onClick={() => { setSelectedTenant(t); setModuleModalOpen(true) }} className="flex items-center gap-2 ml-auto px-3 py-2 text-[10px] font-black uppercase text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800 rounded-xl transition-all border border-transparent hover:border-zinc-700">
+                          <button onClick={() => { setSelectedTenant(t); setModuleModalOpen(true) }} className="flex items-center gap-2 ms-auto px-3 py-2 text-[10px] font-black uppercase text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800 rounded-xl transition-all border border-transparent hover:border-zinc-700">
                             <Settings2 className="w-4 h-4" /> {ts('modules')}
                           </button>
                         </div>

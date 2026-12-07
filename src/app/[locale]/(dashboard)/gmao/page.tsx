@@ -128,7 +128,7 @@ export default function GMAODashboard() {
           href="/gmao/assets" 
           className="group block bg-gradient-to-br from-stone-900 to-stone-800 rounded-[2.5rem] p-8 md:p-10 text-white relative overflow-hidden transition-all hover:shadow-2xl hover:-translate-y-1"
         >
-          <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500">
+          <div className="absolute top-0 end-0 p-8 opacity-10 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500">
              <Settings className="w-48 h-48" />
           </div>
           <div className="relative z-10 flex flex-col h-full justify-between min-h-[200px]">
@@ -161,7 +161,7 @@ export default function GMAODashboard() {
           href="/gmao/work-orders" 
           className="group block bg-gradient-to-br from-teal-600 to-emerald-600 rounded-[2.5rem] p-8 md:p-10 text-white relative overflow-hidden transition-all hover:shadow-2xl hover:-translate-y-1"
         >
-          <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500">
+          <div className="absolute top-0 end-0 p-8 opacity-10 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500">
              <Wrench className="w-48 h-48" />
           </div>
           <div className="relative z-10 flex flex-col h-full justify-between min-h-[200px]">

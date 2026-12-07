@@ -119,7 +119,7 @@ export default function CommercialDashboard() {
     <div className="p-4 md:p-6 lg:p-8 space-y-8 max-w-[1600px] mx-auto transition-all duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-zinc-900 p-8 rounded-[2.5rem] border border-zinc-100 dark:border-zinc-800 shadow-sm relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full -mr-32 -mt-32 transition-transform group-hover:scale-110" />
+        <div className="absolute top-0 end-0 w-64 h-64 bg-teal-500/5 rounded-full -me-32 -mt-32 transition-transform group-hover:scale-110" />
         <div className="relative z-10">
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-zinc-900 dark:text-white tracking-tighter">
             {t('module_title')}

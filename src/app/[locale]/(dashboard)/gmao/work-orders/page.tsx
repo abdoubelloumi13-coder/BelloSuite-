@@ -111,7 +111,7 @@ export default function WorkOrdersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6 bg-stone-50/50">
             {filteredOrders.map((wo) => (
               <div key={wo.id} className="bg-white border text-start border-stone-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
-                <div className={`absolute top-0 left-0 w-1 h-full ${
+                <div className={`absolute top-0 start-0 w-1 h-full ${
                   wo.priority === 'CRITICAL' ? 'bg-red-500' :
                   wo.priority === 'HIGH' ? 'bg-amber-500' :
                   wo.priority === 'MEDIUM' ? 'bg-blue-500' : 'bg-stone-300'

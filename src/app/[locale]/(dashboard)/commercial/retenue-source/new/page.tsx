@@ -211,7 +211,7 @@ export default function NewRetenueSourcePage() {
                    ))}
                  </select>
                  <div className="absolute inset-inline-end-4 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400">
-                    <ChevronLeft className="w-5 h-5 rotate-[270deg]" />
+                    <ChevronLeft className="rtl:-scale-x-100 w-5 h-5 rotate-[270deg]" />
                  </div>
               </div>
               {selectedService && (

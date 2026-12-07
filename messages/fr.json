@@ -188,7 +188,10 @@
       "generic_error": "Erreur lors de la création du compte",
       "connection_error": "Erreur de connexion",
       "auth_error": "Erreur d'authentification : {error}",
-      "error_prefix": "Erreur: {error}"
+      "error_prefix": "Erreur: {error}",
+      "tenant_pending": "Votre inscription est en attente de validation par l’équipe BelloSuite. Vous recevrez un e-mail dès l’activation de votre espace.",
+      "tenant_suspended": "Entreprise suspendue : contactez le support BelloSuite.",
+      "account_disabled": "Compte désactivé."
     },
     "forgot": {
       "intro": "Entrez votre adresse email. Vous recevrez un lien pour réinitialiser votre mot de passe.",
@@ -1257,7 +1260,7 @@
       "trial": "Essayer gratuitement",
       "demo": "Voir la démo",
       "meeting": "Demander une présentation",
-      "note": "Démo ouverte sans inscription · Données d'exemple · Aucun engagement"
+      "note": "Démo ouverte sans inscription · Essai gratuit de 14 jours après validation de votre inscription · Aucun engagement"
     },
     "video": {
       "kicker": "Vidéo de 2 minutes",
@@ -1334,7 +1337,9 @@
         "Préparation à la facture électronique TTN",
         "Paie avec CNSS et IRPP",
         "Interface en français, arabe et anglais",
-        "Montants en dinars, à 3 décimales"
+        "Montants en dinars, à 3 décimales",
+        "Déclarations TVA, CNSS et employeur préparées pour vous",
+        "Assistant IA : posez vos questions en français ou en arabe"
       ]
     },
     "modules": {
@@ -1348,7 +1353,7 @@
     },
     "final": {
       "title": "Arrêtez de gérer votre entreprise à moitié.",
-      "text": "Commencez aujourd'hui. Vos premières factures peuvent partir avant ce soir.",
+      "text": "Inscrivez-vous aujourd’hui. Dès que votre espace est validé, vos premières factures peuvent partir le jour même.",
       "trial": "Essayer gratuitement",
       "meeting": "Demander une présentation"
     },
@@ -1359,6 +1364,23 @@
     "footer": {
       "rights": "© 2026 BelloSuite. Tous droits réservés.",
       "contact": "Contact"
+    },
+    "steps": {
+      "title": "Comment démarrer",
+      "items": [
+        {
+          "title": "Créez votre compte",
+          "text": "Votre e-mail, le nom de votre entreprise et les modules qui vous intéressent."
+        },
+        {
+          "title": "Nous validons votre espace",
+          "text": "Notre équipe vérifie votre demande et active vos modules. Vous êtes prévenu par e-mail."
+        },
+        {
+          "title": "14 jours d’essai gratuit",
+          "text": "L’essai commence à l’activation. Vous ne payez que si vous continuez."
+        }
+      ]
     }
   },
   "Accounting": {
@@ -2462,7 +2484,7 @@
     "title": "Créer votre entreprise",
     "company_name": "Nom de l'entreprise *",
     "subdomain": "Sous-domaine (URL) *",
-    "submit": "Créer mon entreprise",
+    "submit": "Envoyer ma demande",
     "connection_error": "Erreur de connexion",
     "module_names": {
       "commercial": "Module Commercial",
@@ -2474,8 +2496,8 @@
       "pos": "Point de vente",
       "accounting": "Comptabilité"
     },
-    "success_title": "Entreprise créée!",
-    "modules": "Modules à activer",
+    "success_title": "Demande envoyée !",
+    "modules": "Modules souhaités",
     "tax_id": "Matricule Fiscal",
     "company_placeholder": "Mon Entreprise",
     "address_placeholder": "Rue, numéro",
@@ -2484,7 +2506,9 @@
     "phone": "Téléphone",
     "address": "Adresse",
     "city": "Ville",
-    "email": "Email"
+    "email": "Email",
+    "pending_text": "Votre espace sera activé après validation par l’équipe BelloSuite. Vous recevrez un e-mail, puis votre essai gratuit de 14 jours commencera.",
+    "back_home": "Retour à l’accueil"
   },
   "SuperAdmin": {
     "header": {
@@ -2587,7 +2611,10 @@
       "delete_mode_hard_desc": "Suppression physique de toutes les données (utilisateurs, produits, factures…). IRRÉVERSIBLE.",
       "delete_tenant_action_log": "Cette action sera journalisée dans l'audit log.",
       "delete_soft_btn": "Suspendre (soft)",
-      "delete_hard_btn": "Supprimer définitivement (hard)"
+      "delete_hard_btn": "Supprimer définitivement (hard)",
+      "approve": "Valider",
+      "pending": "En attente",
+      "approve_confirm": "Valider « {name} » ? Les modules demandés seront activés et l’essai de 14 jours commencera aujourd’hui."
     },
     "create_tenant": {
       "modules_hint": "Ces modules seront immédiatement accessibles au client",

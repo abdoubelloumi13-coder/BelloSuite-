@@ -144,7 +144,7 @@ export default function TTNSettingsPage() {
               <button
                 key={p.id}
                 onClick={() => setForm(f => ({ ...f, provider: p.id }))}
-                className={`p-5 rounded-2xl border-2 text-left transition-all ${form.provider === p.id ? 'border-teal-500 bg-teal-50' : 'border-stone-200 hover:border-stone-300'}`}
+                className={`p-5 rounded-2xl border-2 text-start transition-all ${form.provider === p.id ? 'border-teal-500 bg-teal-50' : 'border-stone-200 hover:border-stone-300'}`}
               >
                 <div className="flex items-center gap-3 mb-2">
                   <span className="text-2xl">{p.logo}</span>
@@ -223,7 +223,7 @@ export default function TTNSettingsPage() {
             <label className="relative inline-flex items-center cursor-pointer">
               <input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))}
                 className="sr-only peer" />
-              <div className="w-14 h-7 bg-stone-200 peer-focus:ring-4 peer-focus:ring-teal-500/20 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:transition-all peer-checked:bg-teal-600"></div>
+              <div className="w-14 h-7 bg-stone-200 peer-focus:ring-4 peer-focus:ring-teal-500/20 rounded-full peer peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5 after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-6 after:transition-all peer-checked:bg-teal-600"></div>
             </label>
             <div>
               <p className="font-black text-stone-900 text-sm">{form.isActive ? t('active') : t('inactive')}</p>

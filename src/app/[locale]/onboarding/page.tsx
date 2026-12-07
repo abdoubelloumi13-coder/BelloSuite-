@@ -87,12 +87,8 @@ export default function OnboardingPage() {
       const data = await res.json().catch(() => ({}))
 
       if (res.ok && data.tenant) {
+        // Demande enregistrée : l'espace sera ouvert après validation par le super admin (session fermée côté serveur).
         setSuccess(true)
-        // Le serveur a ré-émis le cookie de session avec le nouveau tenantId :
-        // navigation complète pour que le layout serveur relise la session.
-        setTimeout(() => {
-          window.location.assign(`/${locale}/dashboard`)
-        }, 1200)
       } else {
         setErrorMsg(data.error || t('create_error'))
       }
@@ -115,8 +111,9 @@ export default function OnboardingPage() {
           </div>
           <h1 className="text-2xl font-black text-white mb-2">{t('success_title')}</h1>
           <p className="text-zinc-400 text-sm mb-6">
-            {t('redirecting')}
+            {t('pending_text')}
           </p>
+          <a href={`/${locale}`} className="inline-block px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold">{t('back_home')}</a>
         </div>
       </div>
     )

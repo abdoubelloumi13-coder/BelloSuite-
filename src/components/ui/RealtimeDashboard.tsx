@@ -95,7 +95,7 @@ function ConnectionStatus({ isConnected, lastUpdated }: { isConnected: boolean; 
         </>
       )}
       {lastUpdated && (
-        <span className="text-emerald-500 ml-1">
+        <span className="text-emerald-500 ms-1">
           • {lastUpdated.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
         </span>
       )}

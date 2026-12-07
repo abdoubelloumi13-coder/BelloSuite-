@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db'
+import { isPendingApproval } from '@/lib/tenant-approval'
 
 /**
  * Source de vérité unique pour le rôle et le tenant d'un utilisateur : la table `User` (Prisma, côté serveur).
@@ -14,6 +15,8 @@ export interface DbIdentity {
   isActive: boolean
   /** Tenant.isActive (null si l'utilisateur n'a pas d'entreprise). Une entreprise suspendue ne peut plus se connecter. */
   tenantActive: boolean | null
+  /** Entreprise créée en libre-service, pas encore validée par le super admin. */
+  tenantPending: boolean
 }
 
 export async function resolveIdentityFromDb(
@@ -40,13 +43,16 @@ export async function resolveIdentityFromDb(
   }
 
   let tenantActive: boolean | null = null
+  let tenantPending = false
   if (dbUser.tenantId) {
-    const t = await prisma.tenant.findUnique({ where: { id: dbUser.tenantId }, select: { isActive: true } })
+    const t = await prisma.tenant.findUnique({ where: { id: dbUser.tenantId }, select: { isActive: true, settings: true } })
     tenantActive = t ? t.isActive : false
+    tenantPending = !!t && !t.isActive && isPendingApproval(t.settings)
   }
 
   return {
     tenantActive,
+    tenantPending,
     role: dbUser.role,
     tenantId: dbUser.tenantId ?? null,
     firstName: dbUser.firstName || '',

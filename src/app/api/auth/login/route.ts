@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { createSessionCookie } from '@/lib/session'
 import { enforceRateLimits, clientIp } from '@/lib/rate-limit-persistent'
 import { resolveIdentityFromDb } from '@/lib/user-identity'
+import { PENDING_MESSAGE } from '@/lib/tenant-approval'
 
 export const runtime = 'nodejs'
 
@@ -45,6 +46,9 @@ export async function POST(req: NextRequest) {
     const identity = await resolveIdentityFromDb(data.user.email!)
     if (!identity.isActive) {
       return NextResponse.json({ error: 'Compte désactivé' }, { status: 403 })
+    }
+    if (identity.tenantPending && identity.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: PENDING_MESSAGE, code: 'tenant_pending' }, { status: 403 })
     }
     if (identity.tenantActive === false && identity.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Entreprise suspendue : contactez le support BelloSuite' }, { status: 403 })

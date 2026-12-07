@@ -40,7 +40,7 @@ export default function ZReportPage() {
     <div className="max-w-md mx-auto p-4 space-y-4">
       <style>{`@media print { @page { size: 80mm auto; margin: 4mm } body * { visibility: hidden } #z-report, #z-report * { visibility: visible } #z-report { position: absolute; inset: 0; width: 72mm; border: 0 !important; box-shadow: none !important } }`}</style>
       <div className="flex items-center justify-between print:hidden">
-        <Link href="/pos" className="flex items-center gap-1 text-sm font-bold text-stone-500 hover:text-teal-600"><ArrowLeft className="w-4 h-4" /> Caisse</Link>
+        <Link href="/pos" className="flex items-center gap-1 text-sm font-bold text-stone-500 hover:text-teal-600"><ArrowLeft className="rtl:-scale-x-100 w-4 h-4" /> Caisse</Link>
         <button onClick={() => window.print()} disabled={!data} className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
       {error && <div role="alert" className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm font-bold">{error}</div>}

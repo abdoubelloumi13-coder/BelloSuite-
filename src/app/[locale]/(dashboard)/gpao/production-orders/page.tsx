@@ -104,13 +104,13 @@ export default function ProductionOrdersPage() {
 
       <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
           <input 
             type="text" 
             placeholder={t('search')} 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+            className="w-full ps-10 pe-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
           />
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function ProductionOrdersPage() {
             return (
               <div key={order.id} className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
                 {/* Decorative background element based on status */}
-                <div className={`absolute top-0 right-0 w-24 h-24 blur-[40px] opacity-20 transition-all ${
+                <div className={`absolute top-0 end-0 w-24 h-24 blur-[40px] opacity-20 transition-all ${
                   order.status === 'COMPLETED' ? 'bg-emerald-500' : 
                   order.status === 'IN_PROGRESS' ? 'bg-yellow-500' : 
                   order.status === 'CANCELLED' ? 'bg-red-500' : 'bg-blue-500'
@@ -144,7 +144,7 @@ export default function ProductionOrdersPage() {
                     <StatusIcon className="w-3.5 h-3.5" />
                     {statusStyle.label}
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-xs text-stone-400 font-bold tracking-wider uppercase">{t('target')}</p>
                     <p className="font-black text-xl text-stone-800">{order.quantity} x</p>
                   </div>

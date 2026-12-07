@@ -129,7 +129,7 @@ export default function PaymentsPage() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm overflow-hidden relative group transition-all hover:border-red-200 dark:hover:border-red-900">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
+          <div className="absolute top-0 end-0 w-32 h-32 bg-red-500/5 rounded-full -me-16 -mt-16 transition-transform group-hover:scale-110" />
           <p className="text-[10px] font-black text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">{t('stats.overdue')}</p>
           <p className="text-3xl font-black text-red-600 dark:text-red-400 mt-2 font-mono tracking-tighter tabular-nums drop-shadow-sm">
             {fmt(stats.totalOverdue || 0)}
@@ -141,7 +141,7 @@ export default function PaymentsPage() {
         </div>
 
         <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm overflow-hidden relative group transition-all hover:border-blue-200 dark:hover:border-blue-900">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
+          <div className="absolute top-0 end-0 w-32 h-32 bg-blue-500/5 rounded-full -me-16 -mt-16 transition-transform group-hover:scale-110" />
           <p className="text-[10px] font-black text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">{t('stats.due')}</p>
           <p className="text-3xl font-black text-blue-600 dark:text-blue-400 mt-2 font-mono tracking-tighter tabular-nums drop-shadow-sm">
             {fmt(stats.totalDue || 0)}
@@ -154,7 +154,7 @@ export default function PaymentsPage() {
 
         {overdueStats.map(s => (
           <div key={s.key} className={`${s.bg} rounded-3xl border border-transparent dark:border-zinc-800 p-6 relative overflow-hidden group transition-all`}>
-            <div className={`absolute top-0 right-0 w-24 h-24 bg-current opacity-[0.03] rounded-full -mr-12 -mt-12 transition-transform group-hover:scale-110 ${s.color}`} />
+            <div className={`absolute top-0 end-0 w-24 h-24 bg-current opacity-[0.03] rounded-full -me-12 -mt-12 transition-transform group-hover:scale-110 ${s.color}`} />
             <p className={`text-[10px] font-black uppercase tracking-widest ${s.color}`}>{s.label}</p>
             <p className={`text-2xl font-black ${s.color} mt-2 font-mono tracking-tighter tabular-nums`}>
               {fmt(stats[s.key] || 0)}
@@ -335,7 +335,7 @@ export default function PaymentsPage() {
             
             {/* Modal Header */}
             <div className="p-8 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between relative overflow-hidden">
-               <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/5 rounded-full -mr-16 -mt-16" />
+               <div className="absolute top-0 end-0 w-32 h-32 bg-teal-500/5 rounded-full -me-16 -mt-16" />
                <div className="relative z-10">
                 <h2 className="text-2xl font-black text-zinc-900 dark:text-white tracking-tight">{t('modal.title')}</h2>
                 <p className="text-zinc-500 dark:text-zinc-400 font-bold mt-1 uppercase text-[10px] tracking-widest">{t('modal.subtitle', { number: selectedRemind.invoiceNumber })}</p>
@@ -417,7 +417,7 @@ export default function PaymentsPage() {
 
             {/* Modal Footer / Progress */}
             {sending && (
-              <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-zinc-100 dark:bg-zinc-800">
+              <div className="absolute bottom-0 start-0 end-0 h-1.5 bg-zinc-100 dark:bg-zinc-800">
                 <div className="h-full bg-teal-500 animate-[loading_2s_ease-in-out_infinite]" style={{ width: '40%' }} />
               </div>
             )}

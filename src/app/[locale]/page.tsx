@@ -31,7 +31,7 @@ export default function Home() {
 
   const mailto = `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(t('mail.subject'))}&body=${encodeURIComponent(t('mail.body'))}`
   const painItems = [0, 1, 2, 3].map(i => t(`pain.items.${i}`))
-  const localItems = [0, 1, 2, 3, 4, 5].map(i => t(`local.items.${i}`))
+  const localItems = [0, 1, 2, 3, 4, 5, 6, 7].map(i => t(`local.items.${i}`))
   const benefits = [FileSpreadsheet, ShieldCheck, Boxes, Wallet, FileText, Users]
 
   // Vidéo de démo dans la langue de la page : derja pour l'arabe, anglais pour l'anglais, français sinon.
@@ -100,7 +100,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <Link href="/register" className={btnPrimary}>
               {t('hero.trial')}
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 rtl:rotate-180 transition-transform" />
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1 transition-transform" />
             </Link>
             <a href={demoHref} className={btnDemo}>
               <Play className="w-5 h-5" />
@@ -167,7 +167,7 @@ export default function Home() {
                 >
                   <Play className="w-4 h-4" />
                   {t('scenarios.try')}
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 rtl:rotate-180 transition-transform" />
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1 transition-transform" />
                 </a>
               </div>
             ))}
@@ -231,6 +231,22 @@ export default function Home() {
             <h3 className="text-2xl md:text-3xl font-bold mb-3">{t('modules.title')}</h3>
             <p className="text-zinc-400 text-lg max-w-2xl mx-auto">{t('modules.text')}</p>
           </div>
+        </div>
+      </section>
+
+      {/* Démarrage : inscription, validation, essai */}
+      <section id="steps" className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-4xl md:text-5xl font-black tracking-tight text-center mb-14">{t('steps.title')}</h2>
+          <ol className="grid md:grid-cols-3 gap-6">
+            {[0, 1, 2].map(i => (
+              <li key={i} className="p-8 rounded-2xl border-2 border-zinc-100">
+                <span className="inline-flex w-10 h-10 mb-5 rounded-full bg-amber-500 text-zinc-950 font-black text-lg items-center justify-center">{i + 1}</span>
+                <h3 className="text-2xl font-bold mb-2">{t(`steps.items.${i}.title`)}</h3>
+                <p className="text-zinc-600 text-lg">{t(`steps.items.${i}.text`)}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

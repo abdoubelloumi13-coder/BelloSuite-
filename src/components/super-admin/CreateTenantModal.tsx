@@ -179,7 +179,7 @@ export default function CreateTenantModal({ isOpen, onClose, allModules, onCreat
                 {allModules.map(mod => {
                   const active = form.moduleIds.includes(mod.id)
                   return (
-                    <button key={mod.id} type="button" onClick={() => toggleModule(mod.id)} className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left ${active ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700'}`}>
+                    <button key={mod.id} type="button" onClick={() => toggleModule(mod.id)} className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-start ${active ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700'}`}>
                       <div className="flex items-center gap-4">
                         <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${active ? 'bg-emerald-500/10' : 'bg-zinc-900'}`}>{mod.icon}</div>
                         <div>
@@ -230,7 +230,7 @@ export default function CreateTenantModal({ isOpen, onClose, allModules, onCreat
                 <div className="col-span-2">
                   <label className="block text-xs font-black text-zinc-500 uppercase mb-1.5">{t('password')}</label>
                   <div className="relative">
-                    <input type={showPassword ? 'text' : 'password'} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 pr-12 text-white focus:border-amber-500 outline-none transition-all" placeholder="••••••••" value={form.adminPassword} onChange={e => setForm(f => ({ ...f, adminPassword: e.target.value }))} />
+                    <input type={showPassword ? 'text' : 'password'} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 pe-12 text-white focus:border-amber-500 outline-none transition-all" placeholder="••••••••" value={form.adminPassword} onChange={e => setForm(f => ({ ...f, adminPassword: e.target.value }))} />
                     <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute end-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-all">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>

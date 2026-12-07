@@ -63,7 +63,7 @@ export default function ProjectsPage() {
                 <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center">
                   <Folder className="w-5 h-5 text-teal-400" />
                 </div>
-                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-teal-400 transition-colors" />
+                <ArrowRight className="rtl:-scale-x-100 w-4 h-4 text-stone-400 group-hover:text-teal-400 transition-colors" />
               </div>
               <h3 className="font-black text-stone-900 mb-1">{p.name}</h3>
               <p className="text-xs text-stone-500 line-clamp-2 mb-4">{p.description || t('no_description')}</p>

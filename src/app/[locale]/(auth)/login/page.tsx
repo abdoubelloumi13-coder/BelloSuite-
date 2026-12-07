@@ -19,7 +19,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (errorParam) {
+    if (errorParam === 'tenant_pending' || errorParam === 'tenant_suspended' || errorParam === 'account_disabled') {
+      alert(t(`errors.${errorParam}`))
+    } else if (errorParam) {
       alert(t('errors.auth_error', { error: errorParam + (detailsParam ? ' — ' + detailsParam : '') }))
     }
   }, [errorParam, detailsParam])

@@ -92,7 +92,7 @@ export default function FirmPage() {
   return (
     <StockPage>
       <PageHeader title={`${t('title')} — ${data.firm.name}`} description={t('desc')}
-        actions={data.activeTenantId ? <button className={cls.btnSecondary} onClick={() => openClient(null)}><ArrowLeft className="w-4 h-4" /> {t('back_to_firm')}</button> : undefined} />
+        actions={data.activeTenantId ? <button className={cls.btnSecondary} onClick={() => openClient(null)}><ArrowLeft className="rtl:-scale-x-100 w-4 h-4" /> {t('back_to_firm')}</button> : undefined} />
       {error && <Alert onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert tone="green" onClose={() => setNotice('')}>{notice}</Alert>}
 

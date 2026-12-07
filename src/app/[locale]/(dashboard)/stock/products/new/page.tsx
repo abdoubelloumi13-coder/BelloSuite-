@@ -105,7 +105,7 @@ export default function NewProductPage() {
     <div className="max-w-4xl mx-auto text-zinc-900 font-sans">
       <div className="flex items-center gap-4 mb-8">
         <Link href="/stock/products" className="p-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 rounded-xl transition-all rtl:rotate-180">
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="rtl:-scale-x-100 w-5 h-5" />
         </Link>
         <div className="text-start">
           <h1 className="text-3xl font-black text-zinc-900 tracking-tight">{t('Stock.new_product_title')}</h1>

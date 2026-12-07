@@ -203,14 +203,14 @@ export default function AuditLogsTab() {
               disabled={page === 1 || loading}
               className="p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="rtl:-scale-x-100 w-4 h-4" />
             </button>
             <button
               onClick={() => setPage(p => p + 1)}
               disabled={page * PAGE_SIZE >= total || loading}
               className="p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="rtl:-scale-x-100 w-4 h-4" />
             </button>
           </div>
         </div>

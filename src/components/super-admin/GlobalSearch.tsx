@@ -141,7 +141,7 @@ export default function GlobalSearch({ onTenantSelect, onUserSelect }: { onTenan
                       {t.userCount && <span className="text-emerald-600">· {t.userCount} users</span>}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="rtl:-scale-x-100 w-4 h-4 text-zinc-400 shrink-0" />
                 </button>
               ))}
             </div>
@@ -170,7 +170,7 @@ export default function GlobalSearch({ onTenantSelect, onUserSelect }: { onTenan
                       {u.tenant && <span>· {u.tenant.name}</span>}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="rtl:-scale-x-100 w-4 h-4 text-zinc-400 shrink-0" />
                 </button>
               ))}
             </div>

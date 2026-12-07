@@ -68,7 +68,7 @@ export default function ModuleManagementModal({ isOpen, onClose, tenant, allModu
              </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+          <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pe-2 custom-scrollbar">
             {allModules.map((mod: any) => {
               const isEnabled = enabledModules.includes(mod.id)
               return (

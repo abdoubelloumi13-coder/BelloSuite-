@@ -2,8 +2,10 @@
  * Onboarding self-service : un utilisateur connecté SANS entreprise crée la sienne.
  *
  *  GET  /api/tenant/onboard → liste des modules activables (pour le formulaire)
- *  POST /api/tenant/onboard → crée Tenant + TenantModule(s) + rattache l'utilisateur comme ADMIN
- *                             (transaction Prisma), puis ré-émet le cookie de session avec le tenantId.
+ *  POST /api/tenant/onboard → crée une demande : Tenant SUSPENDU (en attente de validation du super admin),
+ *                             TenantModule(s) demandés mais désactivés, utilisateur rattaché comme ADMIN
+ *                             (transaction Prisma). Session fermée : connexion possible après validation
+ *                             (voir src/lib/tenant-approval.ts ; l'essai de 14 jours démarre à la validation).
  *
  * SÉCURITÉ : l'utilisateur est identifié par la session signée (jamais par un email du body).
  * Refusé si l'utilisateur a déjà un tenant (vérifié en base, pas seulement dans le jeton) ou s'il est SUPER_ADMIN.
@@ -12,11 +14,12 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { requireSession } from '@/lib/api-auth'
-import { createSessionCookie } from '@/lib/session'
+import { clearSessionCookie } from '@/lib/session'
 import { parseBody, handleApiError } from '@/lib/api'
 import { slugifySubdomain } from '@/lib/onboarding'
 import { enforceRateLimits } from '@/lib/rate-limit-persistent'
-import { newTrial, writeSubscription } from '@/lib/subscription'
+import { pendingSettings, PENDING_MESSAGE } from '@/lib/tenant-approval'
+import { notifyNewTenantRequest } from '@/lib/tenant-approval-mail'
 import type { Prisma } from '@prisma/client'
 
 export const runtime = 'nodejs'
@@ -100,16 +103,16 @@ export async function POST(req: Request) {
           zipCode: data.zipCode || null,
           phone: data.phone || null,
           email: data.email || null,
-          isActive: true,
-          // Essai gratuit de 14 jours, puis abonnement (lecture seule si non réglé)
-          settings: writeSubscription({}, newTrial()) as Prisma.InputJsonValue,
+          // En attente de validation par le super admin : aucun accès, aucun module actif, pas encore d'essai.
+          isActive: false,
+          settings: pendingSettings(wanted) as Prisma.InputJsonValue,
         },
       })
 
       const modules = await tx.module.findMany({ where: { name: { in: wanted }, isActive: true } })
       if (modules.length > 0) {
         await tx.tenantModule.createMany({
-          data: modules.map((m) => ({ tenantId: created.id, moduleId: m.id, isEnabled: true })),
+          data: modules.map((m) => ({ tenantId: created.id, moduleId: m.id, isEnabled: false })),
         })
       }
 
@@ -123,15 +126,14 @@ export async function POST(req: Request) {
       return created
     })
 
-    await createSessionCookie({
-      id: session.id,
-      email: session.email,
-      role: 'ADMIN',
-      tenantId: tenant.id,
-      firstName: session.firstName,
-    })
+    // Pas de session sur une entreprise non validée : l'utilisateur se reconnectera après l'activation.
+    await clearSessionCookie()
+    void notifyNewTenantRequest({ company: tenant.name, subdomain: tenant.subdomain, email: session.email, modules: wanted }).catch(() => {})
 
-    return NextResponse.json({ tenant: { id: tenant.id, name: tenant.name, subdomain: tenant.subdomain } }, { status: 201 })
+    return NextResponse.json(
+      { pending: true, message: PENDING_MESSAGE, tenant: { id: tenant.id, name: tenant.name, subdomain: tenant.subdomain } },
+      { status: 201 },
+    )
   } catch (err) {
     if (err instanceof OnboardConflict) {
       return NextResponse.json({ error: 'Ce compte est déjà rattaché à une entreprise' }, { status: 409 })
