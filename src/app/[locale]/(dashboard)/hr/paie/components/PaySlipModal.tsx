@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Printer, CheckCircle, XCircle, FileText, Clock, Loader2 } from "lucide-react";
 import { useTranslations, useLocale } from 'next-intl'
 import { apiErrorMessage } from "@/lib/zod-helpers";
+import { Link } from "@/i18n/routing";
+
+/** Ligne automatique du bulletin (PaySlipLine) : prime, 13e mois, avance, échéance de prêt */
+interface AutoLine { id: string; kind: "BONUS" | "THIRTEENTH" | "ADVANCE" | "LOAN" | string; label: string; amount: string | number; taxable: boolean; cnss: boolean }
 
 interface PaySlipModalProps {
   payslip: any;
@@ -19,6 +23,30 @@ export function PaySlipModal({ payslip: initialPayslip, onClose, onUpdated }: Pa
   const [otRate, setOtRate] = useState("1.25");
   const [otSaving, setOtSaving] = useState(false);
   const [otError, setOtError] = useState("");
+  const [lines, setLines] = useState<AutoLine[]>(Array.isArray(initialPayslip?.lines) ? initialPayslip.lines : []);
+  const tp = useTranslations('PayrollPlus.slip')
+
+  // Lignes automatiques : rechargées depuis /api/hr/payslips/[id] (absentes de la liste des bulletins)
+  useEffect(() => {
+    if (!payslip?.id) return;
+    let cancelled = false;
+    fetch(`/api/hr/payslips/${encodeURIComponent(payslip.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!cancelled && Array.isArray(d?.lines)) setLines(d.lines); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [payslip?.id, payslip?.netAPayer]);
+
+  const bonusLines = lines.filter((l) => l.kind === "BONUS" || l.kind === "THIRTEENTH");
+  const deductionLines = lines.filter((l) => l.kind === "ADVANCE" || l.kind === "LOAN");
+  const lineDeductions = deductionLines.reduce((s, l) => s + Number(l.amount || 0), 0);
+  const otherDeductions = Math.max(0, Math.round((Number(payslip.autresDeductions || 0) - lineDeductions) * 1000) / 1000);
+  const lineLabel = (l: AutoLine) => {
+    if (l.kind === "THIRTEENTH") return tp("thirteenth");
+    if (l.kind === "ADVANCE") return l.label && l.label !== "Avance sur salaire" ? `${tp("advance")} — ${l.label}` : tp("advance");
+    if (l.kind === "LOAN") return l.label && l.label !== "Remboursement de prêt" ? `${tp("loan")} — ${l.label}` : tp("loan");
+    return l.label;
+  };
 
   // Heures supplémentaires : taux horaire de l'employé (≥ SMIG horaire paramétré) × majoration, bulletin recalculé côté serveur
   async function addOvertime(e: React.FormEvent) {
@@ -151,6 +179,18 @@ export function PaySlipModal({ payslip: initialPayslip, onClose, onUpdated }: Pa
                 <span className="font-medium text-gray-900">+{fmt(payslip.heuresSupMontant)} TND</span>
               </div>
             )}
+            {bonusLines.map((l) => (
+              <div key={l.id} className="flex justify-between py-2 border-b">
+                <span className="text-gray-600">
+                  {lineLabel(l)}
+                  <span className="ms-2 text-xs px-1.5 py-0.5 rounded bg-teal-50 text-teal-700">{tp("auto")}</span>
+                  {(!l.taxable || !l.cnss) && (
+                    <span className="ms-1 text-xs text-gray-400">({[!l.taxable ? tp("not_taxable") : "", !l.cnss ? tp("not_cnss") : ""].filter(Boolean).join(", ")})</span>
+                  )}
+                </span>
+                <span className="font-medium text-gray-900">+{fmt(l.amount)} TND</span>
+              </div>
+            ))}
             <div className="flex justify-between py-2 bg-teal-50 px-3 rounded">
               <span className="font-semibold text-gray-900">{t('gross')}</span>
               <span className="font-bold text-teal-700">{fmt(payslip.brutGlobal)} TND</span>
@@ -205,10 +245,19 @@ export function PaySlipModal({ payslip: initialPayslip, onClose, onUpdated }: Pa
                 <span className="font-medium text-red-600">-{fmt(payslip.deductionRetards)} TND</span>
               </div>
             )}
-            {Number(payslip.autresDeductions) > 0 && (
+            {deductionLines.map((l) => (
+              <div key={l.id} className="flex justify-between py-2 border-b border-red-200">
+                <span className="text-gray-600">
+                  {lineLabel(l)}
+                  <span className="ms-2 text-xs px-1.5 py-0.5 rounded bg-white text-red-700">{tp("auto")}</span>
+                </span>
+                <span className="font-medium text-red-600">-{fmt(l.amount)} TND</span>
+              </div>
+            ))}
+            {otherDeductions > 0 && (
               <div className="flex justify-between py-2 border-b border-red-200">
                 <span className="text-gray-600">{t('other_deductions')}</span>
-                <span className="font-medium text-red-600">-{fmt(payslip.autresDeductions)} TND</span>
+                <span className="font-medium text-red-600">-{fmt(otherDeductions)} TND</span>
               </div>
             )}
             <div className="flex justify-between py-2 font-bold text-lg">
@@ -251,10 +300,13 @@ export function PaySlipModal({ payslip: initialPayslip, onClose, onUpdated }: Pa
 
         {/* Footer Actions */}
         <div className="px-6 py-4 border-t flex justify-end gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg">
+          <Link
+            href={`/hr/paie/bulletin/${payslip.id}`}
+            className="flex items-center gap-2 px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg"
+          >
             <Printer className="w-4 h-4" />
             {t('print')}
-          </button>
+          </Link>
           {payslip.statut === "PENDING" && (
             <button className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
               <CheckCircle className="w-4 h-4" />

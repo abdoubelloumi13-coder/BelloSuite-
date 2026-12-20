@@ -11,6 +11,7 @@ interface Employee {
   email: string | null;
   phone: string | null;
   poste: string | null;
+  departement?: string | null;
   typeContrat: string;
   isActive: boolean;
 }
@@ -69,7 +70,7 @@ export function EmployeesTable({ employees, loading, onEditEmployee }: Employees
               </td>
               <td className="px-4 py-3">
                 <div className="text-sm font-medium text-stone-900">{employee.poste || "—"}</div>
-                <div className="text-xs text-stone-500">{employee.typeContrat}</div>
+                <div className="text-xs text-stone-500">{employee.departement ? `${employee.departement} · ` : ""}{employee.typeContrat}</div>
               </td>
               <td className="px-4 py-3 text-center">
                 <span className={`px-2 py-1 text-xs font-medium rounded-full ${employee.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-800'}`}>

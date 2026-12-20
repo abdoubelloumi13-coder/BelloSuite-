@@ -6,7 +6,8 @@
  */
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, BadgeCheck, ChevronRight, Loader2, PenLine, Save } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, ChevronRight, FileCog, Loader2, PenLine, Save } from 'lucide-react'
+import { useCommercialPlus } from '@/components/commercial/plus/useCommercialPlus'
 import { Link } from '@/i18n/routing'
 
 type Mode = 'local' | 'digigo-mock' | 'tuntrust'
@@ -17,6 +18,7 @@ interface TestCert { signer: CertSummary; subCa: CertSummary; root: CertSummary;
 export default function CommercialSettingsPage() {
   const t = useTranslations('EInvoice.settings')
   const te = useTranslations('EInvoice')
+  const tp = useCommercialPlus()
   const [form, setForm] = useState<Settings>({ mode: 'local', signerName: '', signerRole: 'Gérant', signerEmail: '' })
   const [cert, setCert] = useState<TestCert | null>(null)
   const [loading, setLoading] = useState(true)
@@ -136,6 +138,10 @@ export default function CommercialSettingsPage() {
           </form>
         )}
       </section>
+
+      <Link href="/commercial/settings/documents" className="flex items-center justify-between rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 hover:bg-stone-50 dark:hover:bg-zinc-800 text-sm font-bold text-stone-700 dark:text-zinc-300">
+        <span className="flex items-center gap-3"><FileCog className="w-5 h-5 text-teal-600" /> {tp('settings.link')}</span> <ChevronRight className="w-4 h-4 rtl:rotate-180" />
+      </Link>
 
       <Link href="/commercial/settings/ttn" className="flex items-center justify-between rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 hover:bg-stone-50 dark:hover:bg-zinc-800 text-sm font-bold text-stone-700 dark:text-zinc-300">
         {t('asp_link')} <ChevronRight className="w-4 h-4 rtl:rotate-180" />

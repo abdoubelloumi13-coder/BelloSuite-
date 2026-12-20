@@ -8,6 +8,7 @@ import { computeDocumentTotals, DocumentTotalsError, defaultApplyStamp, hasZeroR
 import { nextDocumentNumberTx } from '@/lib/document-numbering'
 import { r3, vatExemptionMention, type VatExemptionKind } from '@/lib/fiscal'
 import { collectChain, findConversionConflict, resolveConversionTarget, type ChainDoc } from '@/lib/document-conversion'
+import { getNumberFormat } from '@/services/document-settings'
 
 // ─── Zod Schemas ────────────────────────────────────────────
 
@@ -143,6 +144,9 @@ export async function createInvoice(data: CreateInvoiceData, opts: { userId?: st
     originalInvoiceId = orig.id
   }
 
+  // Format de numérotation paramétré (défaut : FAC-2026-00001, inchangé)
+  const numberFormat = await getNumberFormat(tenantId)
+
   return prisma.$transaction(async (tx) => {
     // Pratique tunisienne : seul le bon de livraison (BL) sort la marchandise du stock.
     const delivery = docType === 'DELIVERY_NOTE'
@@ -150,7 +154,7 @@ export async function createInvoice(data: CreateInvoiceData, opts: { userId?: st
       : null
     const docDate = date ? new Date(date) : new Date()
     if (Number.isNaN(docDate.getTime())) throw new BusinessError('Date invalide', 400, { field: 'date' })
-    const number = await nextDocumentNumberTx(tx, tenantId, docType, docDate)
+    const number = await nextDocumentNumberTx(tx, tenantId, docType, docDate, { format: numberFormat })
 
     const invoice = await tx.invoice.create({
       data: {
@@ -308,6 +312,8 @@ export async function convertDocument(
     { applyStamp: defaultApplyStamp(target) },
   )
 
+  const numberFormat = await getNumberFormat(tenantId)
+
   return prisma.$transaction(async (tx) => {
     // Verrou du document source : deux conversions simultanées sont sérialisées
     await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${source.id} AND "tenantId" = ${tenantId} FOR UPDATE`
@@ -321,7 +327,7 @@ export async function convertDocument(
       ? await resolveDeliveryWarehouseTx(tx, tenantId, opts.warehouseId)
       : null
     const now = new Date()
-    const newNumber = await nextDocumentNumberTx(tx, tenantId, target, now)
+    const newNumber = await nextDocumentNumberTx(tx, tenantId, target, now, { format: numberFormat })
     const src = source as typeof source & { vatExemption?: string | null; vatMention?: string | null }
 
     const newDoc = await tx.invoice.create({

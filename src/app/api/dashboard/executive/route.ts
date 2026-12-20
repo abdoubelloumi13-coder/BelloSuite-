@@ -11,6 +11,7 @@ import { prisma } from '@/lib/db'
 import { loadTenantModuleState } from '@/lib/module-guard'
 import { getVATDeclaration } from '@/services/accounting'
 import { revenueHT, changePercent, receivables, cashBalance, vatDeadline, stockAlerts, buildAlerts } from '@/lib/executive'
+import { excludeOpeningEntries } from '@/lib/opening-entries'
 import { EXCLUDED_SALE_STATUSES } from '@/lib/vat-declaration'
 
 export const runtime = 'nodejs'
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
       has('commercial') ? prisma.invoice.findMany({ where: { tenantId, type: { in: ['INVOICE', 'CREDIT_NOTE'] }, status: { notIn: [...EXCLUDED_SALE_STATUSES] }, date: { gte: startPrev } }, select: { type: true, subtotalHT: true, date: true } }) : [],
       has('pos') ? prisma.pOSOrder.findMany({ where: { tenantId, status: { not: 'CANCELLED' }, createdAt: { gte: startPrev } }, select: { type: true, subtotalHT: true, createdAt: true } }) : [],
       has('commercial') ? prisma.invoice.findMany({ where: { tenantId, type: 'INVOICE', status: { in: ['PENDING', 'CONFIRMED', 'SENT', 'ACCEPTED'] } }, select: { totalTTC: true, amountSettled: true, dueDate: true, client: { select: { name: true } } } }) : [],
-      has('accounting') ? prisma.journalEntryLine.findMany({ where: { journalEntry: { tenantId }, account: { accountNumber: { startsWith: '5' } } }, select: { debit: true, credit: true, account: { select: { accountNumber: true } } } }) : [],
+      has('accounting') ? prisma.journalEntryLine.findMany({ where: { journalEntry: { tenantId, AND: [excludeOpeningEntries()] }, account: { accountNumber: { startsWith: '5' } } }, select: { debit: true, credit: true, account: { select: { accountNumber: true } } } }) : [],
       has('stock') ? prisma.product.findMany({ where: { tenantId }, select: { name: true, currentStock: true, minStock: true } }) : [],
     ])
 

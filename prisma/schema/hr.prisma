@@ -61,6 +61,10 @@ model Employee {
   mutations Mutation[]
   paySlips  PaySlip[]
 
+  payrollMovements PayrollMovement[]
+  employeeBonuses  EmployeeBonus[]
+  paySlipLines     PaySlipLine[]
+
   @@unique([tenantId, employeeNumber])
   @@index([tenantId, isActive])
 }
@@ -284,6 +288,8 @@ model PaySlip {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
+  lines PaySlipLine[]
+
   @@unique([tenantId, reference])
   @@index([tenantId, employeeId])
   @@index([tenantId, annee, mois, statut])
@@ -294,4 +300,125 @@ enum PaymentStatus {
   PENDING
   PAID
   CANCELLED
+}
+
+// ============================================
+// PAIE — parité Triodax (migration supabase/migrations/20261218110000_hr_triodax_parity.sql)
+// tenantId sans relation Prisma vers Tenant (clé étrangère SQL uniquement) : main.prisma inchangé.
+// ============================================
+
+/// Paramètres RH complémentaires par entreprise (13e mois, congés acquis, langue du bulletin)
+model HrPayrollSettings {
+  id                String   @id @default(uuid())
+  tenantId          String   @unique
+  thirteenthEnabled Boolean  @default(false)
+  thirteenthMonth   Int      @default(12)
+  thirteenthRate    Decimal  @default(100)
+  thirteenthTaxable Boolean  @default(true)
+  thirteenthCnss    Boolean  @default(true)
+  leaveDaysPerMonth Decimal  @default(1)
+  payslipLanguage   String   @default("fr")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+/// Avance sur salaire (type ADVANCE) ou prêt (type LOAN) ; reste dû = amount − Σ PaySlipLine appliquées
+model PayrollMovement {
+  id                String        @id @default(uuid())
+  tenantId          String
+  employeeId        String
+  employee          Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type              String
+  label             String?
+  amount            Decimal
+  installments      Int           @default(1)
+  installmentAmount Decimal?
+  startMonth        Int
+  startYear         Int
+  grantedAt         DateTime?
+  status            String        @default("ACTIVE")
+  notes             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  lines PaySlipLine[]
+
+  @@index([tenantId, employeeId])
+  @@index([tenantId, status])
+}
+
+/// Prime récurrente paramétrable par salarié (MONTHLY) ou annuelle versée un mois donné (ANNUAL)
+model EmployeeBonus {
+  id         String    @id @default(uuid())
+  tenantId   String
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  label      String
+  amount     Decimal
+  taxable    Boolean   @default(true)
+  cnss       Boolean   @default(true)
+  frequency  String    @default("MONTHLY")
+  month      Int?
+  startDate  DateTime?
+  endDate    DateTime?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([tenantId, employeeId])
+}
+
+/// Ligne automatique d'un bulletin : prime (BONUS), 13e mois (THIRTEENTH), avance (ADVANCE), échéance de prêt (LOAN)
+model PaySlipLine {
+  id          String           @id @default(uuid())
+  tenantId    String
+  payslipId   String
+  payslip     PaySlip          @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  employeeId  String
+  employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  mois        Int
+  annee       Int
+  kind        String
+  label       String
+  amount      Decimal
+  taxable     Boolean          @default(true)
+  cnss        Boolean          @default(true)
+  exceptional Boolean          @default(false)
+  movementId  String?
+  movement    PayrollMovement? @relation(fields: [movementId], references: [id], onDelete: SetNull)
+  bonusId     String?
+  createdAt   DateTime         @default(now())
+
+  @@index([tenantId, payslipId])
+  @@index([tenantId, movementId])
+  @@index([tenantId, annee, mois])
+}
+
+/// Départements gérés (la fiche salarié garde le libellé dans Employee.departement)
+model HrDepartment {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  code      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  positions HrPosition[]
+
+  @@unique([tenantId, name])
+}
+
+/// Postes gérés (la fiche salarié garde le libellé dans Employee.poste)
+model HrPosition {
+  id           String        @id @default(uuid())
+  tenantId     String
+  name         String
+  departmentId String?
+  department   HrDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([tenantId, name])
 }

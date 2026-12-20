@@ -5,7 +5,7 @@
  * - traduction en français des erreurs base de données rencontrées pendant la génération.
  * Aucune dépendance à Prisma ici (testable sans base).
  */
-import { computePayslip, roundMillime, type PayrollParams, type PayslipComputation } from '@/lib/payroll'
+import { computePayslip, roundMillime, type ExtraBonus, type PayrollParams, type PayslipComputation } from '@/lib/payroll'
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
@@ -28,6 +28,8 @@ export interface PayslipVariables {
   deductionRetards?: unknown
   autresDeductions?: unknown
   joursTravailles?: unknown
+  /** Primes paramétrables et 13e mois (lignes PaySlipLine), ajoutées au brut — voir lib/payroll-movements */
+  extraBonuses?: ExtraBonus[]
 }
 
 const n = (v: unknown) => {
@@ -57,6 +59,7 @@ export function computeEmployeePayslip(employee: PayrollEmployee, params: Payrol
     otherDeductions: n(vars.autresDeductions),
     isHeadOfFamily: isHeadOfFamily(employee),
     childrenCount: n(employee.enfantsCharge),
+    extraBonuses: vars.extraBonuses,
   }, params)
 }
 

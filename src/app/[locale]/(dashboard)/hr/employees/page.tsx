@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@/i18n/routing'
-import { Upload, Plus } from 'lucide-react'
+import { Upload, Plus, Network } from 'lucide-react'
 import { EmployeesTable } from './components/EmployeesTable'
 import { EmployeeFormModal } from './components/EmployeeFormModal'
 import { useSession } from '@/hooks/useSession'
@@ -15,6 +15,18 @@ export default function EmployeesPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<any | null>(null)
+  const tp = useTranslations('PayrollPlus.employees')
+  const [deptFilter, setDeptFilter] = useState('')
+  const [posteFilter, setPosteFilter] = useState('')
+
+  // Filtres département / poste : valeurs présentes sur les fiches
+  const list = employees as Array<{ departement?: string | null; poste?: string | null }>
+  const departments = useMemo(() => [...new Set(list.map(e => (e.departement || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [list])
+  const postes = useMemo(() => [...new Set(list
+    .filter(e => !deptFilter || (e.departement || '').trim() === deptFilter)
+    .map(e => (e.poste || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [list, deptFilter])
+  const filtered = useMemo(() => list.filter(e =>
+    (!deptFilter || (e.departement || '').trim() === deptFilter) && (!posteFilter || (e.poste || '').trim() === posteFilter)), [list, deptFilter, posteFilter])
 
 
   useEffect(() => {
@@ -60,6 +72,12 @@ export default function EmployeesPage() {
         </div>
         <div className="flex items-center gap-3">
           <Link
+            href="/hr/organisation"
+            className="flex items-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-600 rounded-xl font-bold text-sm transition-all shadow-sm"
+          >
+            <Network className="w-4 h-4" /> {tp('organization')}
+          </Link>
+          <Link
             href="/hr/employees/import"
             className="flex items-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-600 rounded-xl font-bold text-sm transition-all shadow-sm"
           >
@@ -74,8 +92,27 @@ export default function EmployeesPage() {
         </div>
       </div>
 
+      {(departments.length > 0 || postes.length > 0) && (
+        <div className="flex flex-wrap items-center gap-3">
+          <select aria-label={tp('filter_department')} value={deptFilter} onChange={e => { setDeptFilter(e.target.value); setPosteFilter('') }} className="px-3 py-2 bg-white border border-stone-200 rounded-xl text-sm">
+            <option value="">{tp('all_departments')}</option>
+            {departments.map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select aria-label={tp('filter_position')} value={posteFilter} onChange={e => setPosteFilter(e.target.value)} className="px-3 py-2 bg-white border border-stone-200 rounded-xl text-sm">
+            <option value="">{tp('all_positions')}</option>
+            {postes.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+          {(deptFilter || posteFilter) && (
+            <>
+              <span className="text-xs text-stone-500">{tp('filtered_count', { count: filtered.length, total: list.length })}</span>
+              <button type="button" onClick={() => { setDeptFilter(''); setPosteFilter('') }} className="text-xs text-teal-700 hover:underline">{tp('clear_filters')}</button>
+            </>
+          )}
+        </div>
+      )}
+
       <EmployeesTable 
-        employees={employees} 
+        employees={filtered as any} 
         loading={loading} 
         onEditEmployee={(emp) => { setEditing(emp); setShowModal(true) }}
       />

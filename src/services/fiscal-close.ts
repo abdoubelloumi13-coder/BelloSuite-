@@ -19,6 +19,7 @@ import {
   type StatementLineInput,
 } from '@/lib/financial-statements'
 import { buildCashFlowStatement } from '@/lib/cash-flow-statement'
+import { excludeOpeningEntries, openingEntriesWhere, OPENING_REF_PREFIX } from '@/lib/opening-entries'
 
 export const CLOSING_JOURNAL_CODE = 'CLO'
 export const closingReference = (periodId: string) => `CLOTURE:${periodId}`
@@ -36,7 +37,12 @@ async function postedLines(
         tenantId,
         isPosted: true,
         ...(date.gte || date.lte ? { date } : {}),
-        ...(excludeClosing ? { NOT: { reference: { startsWith: 'CLOTURE:' } } } : {}),
+        AND: [
+          // À-nouveaux générés : écartés d'un cumul depuis l'origine (déjà couverts par l'historique)
+          openingEntriesWhere(date.gte ?? null),
+          // Forme explicite : en Prisma, NOT sur une colonne nullable exclurait aussi les écritures sans référence
+          ...(excludeClosing ? [{ OR: [{ reference: null }, { NOT: { reference: { startsWith: 'CLOTURE:' } } }] }] : []),
+        ],
       },
     },
     select: { debit: true, credit: true, account: { select: { accountNumber: true, name: true } } },
@@ -59,11 +65,11 @@ export async function getFinancialStatements(tenantId: string, params: { from: D
     prisma.journalEntry.count({ where: { tenantId, isPosted: false, date: { gte: params.from, lte: to } } }),
     // Écritures de la période qui touchent la trésorerie, avec toutes leurs lignes (contreparties)
     prisma.journalEntry.findMany({
-      where: { tenantId, isPosted: true, date: { gte: params.from, lte: to }, lines: { some: { account: cashAccounts } } },
+      where: { tenantId, isPosted: true, date: { gte: params.from, lte: to }, lines: { some: { account: cashAccounts } }, AND: [excludeOpeningEntries()] },
       select: { lines: { select: { debit: true, credit: true, account: { select: { accountNumber: true } } } } },
     }),
     prisma.journalEntryLine.findMany({
-      where: { journalEntry: { tenantId, isPosted: true, date: { lt: params.from } }, account: cashAccounts },
+      where: { journalEntry: { tenantId, isPosted: true, date: { lt: params.from }, AND: [excludeOpeningEntries()] }, account: cashAccounts },
       select: { debit: true, credit: true, account: { select: { accountNumber: true } } },
     }),
   ])
@@ -218,6 +224,11 @@ export async function reopenFiscalYear(tenantId: string, periodId: string) {
       where: { tenantId, isClosed: true, startDate: { gt: period.endDate } }, select: { name: true },
     })
     if (laterClosed) throw new BusinessError(`Rouvrez d'abord l'exercice ${laterClosed.name}`, 409)
+    // À-nouveaux générés depuis cet exercice : brouillon supprimé (il serait faux), validés → réouverture refusée
+    const openingRef = `${OPENING_REF_PREFIX}${periodId}`
+    const postedOpening = await tx.journalEntry.findFirst({ where: { tenantId, reference: openingRef, isPosted: true }, select: { entryNumber: true } })
+    if (postedOpening) throw new BusinessError(`Les à-nouveaux ${postedOpening.entryNumber} issus de cet exercice sont validés : passez une écriture d'extourne avant de rouvrir`, 409)
+    await tx.journalEntry.deleteMany({ where: { tenantId, reference: openingRef, isPosted: false } })
     await tx.journalEntry.deleteMany({ where: { tenantId, periodId, reference: closingReference(periodId) } })
     await tx.accountingPeriod.update({ where: { id: periodId }, data: { isClosed: false } })
     return { reopened: true, periodId }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { parseBody } from "@/lib/api";
 import { requireAccess } from "@/lib/rbac";
 import { payslipUpdateSchema, payslipChangeBlocked } from "@/lib/security/update-schemas";
+import { getPayslipLinesSafe } from "@/services/hr-plus";
 
 
 // GET /api/hr/payslips/[id] - Get single payslip
@@ -36,7 +37,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Fiche de paie introuvable" }, { status: 404 });
     }
 
-    return NextResponse.json(payslip);
+    // Lignes automatiques (primes, 13e mois, avances, prêts) ; [] si la migration 20261218110000 manque
+    const lines = await getPayslipLinesSafe(ctx.tenantId, payslip.id).catch(() => []);
+    return NextResponse.json({ ...payslip, lines });
   } catch (error) {
     console.error("Error fetching payslip:", error);
     return NextResponse.json({ error: "Lecture de la fiche de paie impossible" }, { status: 500 });

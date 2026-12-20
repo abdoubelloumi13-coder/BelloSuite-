@@ -11,6 +11,7 @@ import { UNPAID_SALES_STATUSES } from '@/lib/anomalies'
 import { PURCHASE_INVOICE_TYPES } from '@/lib/firm-dashboard'
 import { EXCLUDED_SALE_STATUSES } from '@/lib/vat-declaration'
 import { vatDeadline, stockAlerts } from '@/lib/executive'
+import { excludeOpeningEntries } from '@/lib/opening-entries'
 import { getVATDeclaration } from '@/services/accounting'
 import type { ModuleKey } from '@/lib/module-access'
 import {
@@ -72,7 +73,7 @@ export async function buildSnapshot(tenantId: string, enabled: ModuleKey[], now 
 
   if (has('accounting')) {
     const lines = await prisma.journalEntryLine.findMany({
-      where: { journalEntry: { tenantId, isPosted: true }, account: { OR: ['53', '54', '55', '56', '57', '58'].map(p => ({ accountNumber: { startsWith: p } })) } },
+      where: { journalEntry: { tenantId, isPosted: true, AND: [excludeOpeningEntries()] }, account: { OR: ['53', '54', '55', '56', '57', '58'].map(p => ({ accountNumber: { startsWith: p } })) } },
       select: { debit: true, credit: true },
     })
     snap.cash = { balance: r3(lines.reduce((s, l) => s + n(l.debit) - n(l.credit), 0)) }

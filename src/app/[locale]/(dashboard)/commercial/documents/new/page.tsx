@@ -13,6 +13,8 @@ import DictateQuoteDialog from '@/components/commercial/DictateQuoteDialog'
 import SmartInput from '@/components/ui/SmartInput'
 import type { Suggestion } from '@/components/ui/SmartInput'
 import type { DictatedQuote } from '@/lib/dictate-quote'
+import { applyPricingToLines, priceForProduct, type ClientPricing } from '@/lib/commercial/price-list'
+import { useCommercialPlus } from '@/components/commercial/plus/useCommercialPlus'
 
 type WarehouseOpt = { id: string; code: string; name: string; isDefault?: boolean }
 type ProductOpt = { id: string; name: string; code?: string; salePrice?: unknown; vatRate?: unknown; fodec?: boolean; currentStock?: unknown; warehouseStock?: Array<{ warehouseId: string; stock: string | number }> }
@@ -22,6 +24,7 @@ const DOC_PREFIX: Record<string, string> = { INVOICE: 'FAC', QUOTE: 'DEV', ORDER
 export default function NewInvoicePage() {
   const t = useTranslations('Commercial.DocumentEditor')
   const dt = useTranslations('Commercial.DocumentTypes')
+  const tp = useCommercialPlus()
   const locale = useLocale()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -38,6 +41,9 @@ export default function NewInvoicePage() {
     if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [error])
   const [dictateOpen, setDictateOpen] = useState(false)
+  // Liste de prix du groupe du client choisi (null = aucune / pas encore chargée)
+  const [pricing, setPricing] = useState<(ClientPricing & { warning?: string }) | null>(null)
+  const pricingRef = useRef<ClientPricing | null>(null)
   
   const [invoiceData, setInvoiceData] = useState({
     clientId: '',
@@ -53,6 +59,35 @@ export default function NewInvoicePage() {
     // Droit de timbre fiscal (1,000 DT) : coché par défaut (comportement historique)
     applyTimbre: true,
   })
+
+  // Client choisi → tarification de son groupe (/api/commercial/pricing), appliquée aux lignes article
+  // non modifiées à la main (prix / remise identiques à ceux de la tarification précédente).
+  useEffect(() => {
+    const clientId = invoiceData.clientId
+    if (!clientId) { pricingRef.current = null; setPricing(null); return }
+    let cancelled = false
+    fetch(`/api/commercial/pricing?clientId=${encodeURIComponent(clientId)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then((next: (ClientPricing & { warning?: string }) | null) => {
+        if (cancelled) return
+        const prev = pricingRef.current
+        pricingRef.current = next
+        setPricing(next)
+        setInvoiceData(d => {
+          const catalog: Record<string, number> = {}
+          for (const p of products) catalog[p.id] = Number(p.salePrice ?? 0)
+          const untouched = (l: (typeof d.items)[number]) => {
+            if (!l.productId || catalog[l.productId] === undefined) return false
+            const was = priceForProduct(l.productId, catalog[l.productId], prev)
+            return Number(l.unitPriceHT) === was.unitPriceHT && Number(l.discount) === was.discount
+          }
+          const repriced = applyPricingToLines(d.items.map(l => ({ ...l, unitPriceHT: Number(l.unitPriceHT), discount: Number(l.discount) })), catalog, next)
+          return { ...d, items: d.items.map((l, i) => (untouched(l) ? repriced[i] : l)) }
+        })
+      })
+      .catch(() => { if (!cancelled) { pricingRef.current = null; setPricing(null) } })
+    return () => { cancelled = true }
+  }, [invoiceData.clientId, products]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetchClients(tenantId)
@@ -156,7 +191,9 @@ export default function NewInvoicePage() {
       const product = products.find(p => p.id === value)
       if (product) {
         newItems[index].description = product.name
-        newItems[index].unitPriceHT = Number(product.salePrice)
+        const priced = priceForProduct(product.id, Number(product.salePrice ?? 0), pricing)
+        newItems[index].unitPriceHT = priced.unitPriceHT
+        newItems[index].discount = priced.discount
         newItems[index].vatRate = Number(product.vatRate)
         newItems[index].fodecApply = Boolean(product.fodec)
       }
@@ -171,12 +208,13 @@ export default function NewInvoicePage() {
       const added = q.lines.map(l => {
         const p = l.productId ? products.find(x => x.id === l.productId) : undefined
         const vat = l.vatRate !== null && VAT_RATES.includes(l.vatRate) ? l.vatRate : p ? Number(p.vatRate) : 19
+        const listed = p ? priceForProduct(p.id, Number(p.salePrice ?? 0), pricingRef.current) : null
         return {
           productId: p?.id ?? '',
           description: p ? p.name : l.description,
           quantity: l.quantity,
-          unitPriceHT: l.unitPrice ?? (p ? Number(p.salePrice) : 0),
-          discount: l.discount ?? 0,
+          unitPriceHT: l.unitPrice ?? (listed ? listed.unitPriceHT : 0),
+          discount: l.discount ?? (l.unitPrice === null && listed ? listed.discount : 0),
           vatRate: vat,
           fodecApply: p ? Boolean(p.fodec) : false,
           unit: (l.unit || 'EA').slice(0, 8),
@@ -296,6 +334,14 @@ export default function NewInvoicePage() {
                         {clients.map(c => <option key={c.id} value={c.id}>{c.name} ({c.matriculeFiscal || '---'})</option>)}
                       </select>
                    </div>
+                   {pricing?.priceListId && (
+                     <p className="ms-1 text-[11px] font-bold text-teal-700" role="status">
+                       {tp('pricing.applied', { list: pricing.priceListName ?? '', group: pricing.groupName ?? '' })}
+                     </p>
+                   )}
+                   {pricing?.warning === 'DB_SCHEMA_DRIFT' && (
+                     <p className="ms-1 text-[11px] font-bold text-amber-700" role="note">{tp('pricing.drift')}</p>
+                   )}
                 </div>
 
                 <div className="space-y-2">

@@ -146,14 +146,36 @@ export interface PayslipInput {
   otherDeductions?: number
   isHeadOfFamily: boolean
   childrenCount: number
+  /**
+   * Primes paramétrables (primes récurrentes par salarié, 13e mois…), ajoutées au brut :
+   *  - cnss=false : hors assiette CNSS ;
+   *  - taxable=false : hors revenu imposable (IRPP/CSS) ;
+   *  - exceptional=true : rémunération non mensuelle (13e mois, prime annuelle) — non annualisée :
+   *    l'IRPP/CSS dû est la différence d'impôt annuel avec et sans cette prime.
+   * Sans primes, le calcul est strictement identique au moteur validé.
+   */
+  extraBonuses?: ExtraBonus[]
+}
+
+export interface ExtraBonus {
+  amount: number
+  taxable: boolean
+  cnss: boolean
+  exceptional?: boolean
 }
 
 export interface PayslipComputation {
   grossSalary: number
   cnssEmployee: number
   cnssEmployer: number
-  /** Brut imposable mensuel = brut − CNSS salariale */
+  /** Brut imposable du mois = brut − CNSS salariale (primes non imposables exclues, primes exceptionnelles incluses) */
   taxableMonthly: number
+  /** Assiette CNSS du mois (brut − primes hors CNSS) */
+  cnssBase: number
+  /** Part imposable des primes exceptionnelles (13e mois…), incluse dans taxableMonthly, non annualisée */
+  exceptionalTaxable: number
+  /** Total des primes paramétrables ajoutées au brut */
+  extraBonusesTotal: number
   annualTaxable: number
   annualProfessionalExpenses: number
   annualHeadOfFamilyDeduction: number
@@ -183,27 +205,58 @@ export function computePayslip(input: PayslipInput, params: PayrollParams = DEFA
     const n = Number(x ?? 0)
     return Number.isFinite(n) ? n : 0
   }
-  const grossSalary = roundMillime(Math.max(0,
+  const coreGross = roundMillime(Math.max(0,
     base + v(input.overtimeAmount) + v(input.seniorityBonus) + v(input.transportBonus) + v(input.mealBonus) + v(input.otherBonuses)
     - v(input.absenceDeduction) - v(input.delayDeduction),
   ))
 
-  const cnssEmployee = roundMillime(grossSalary * params.cnssEmployeeRate / 100)
-  const cnssEmployer = roundMillime(grossSalary * params.cnssEmployerRate / 100)
-  const taxableMonthly = roundMillime(grossSalary - cnssEmployee)
+  // Primes paramétrables : montants positifs uniquement
+  const extras = (input.extraBonuses ?? [])
+    .map(b => ({ ...b, amount: roundMillime(Math.max(0, v(b.amount))) }))
+    .filter(b => b.amount > 0)
+  const sumOf = (f: (b: ExtraBonus) => boolean) => extras.filter(f).reduce((s, b) => s + b.amount, 0)
+  const extraBonusesTotal = roundMillime(sumOf(() => true))
+  const grossSalary = roundMillime(coreGross + extraBonusesTotal)
+  const cnssBase = roundMillime(coreGross + sumOf(b => b.cnss))
 
-  const annualTaxable = taxableMonthly * 12
-  const annualProfessionalExpenses = Math.min(annualTaxable * params.professionalExpensesRate / 100, params.professionalExpensesCap)
+  const cnssEmployee = roundMillime(cnssBase * params.cnssEmployeeRate / 100)
+  const cnssEmployer = roundMillime(cnssBase * params.cnssEmployerRate / 100)
+
+  // Part de la CNSS salariale imputable à chaque fraction imposable (au prorata de l'assiette)
+  const regularCnssSubject = coreGross + sumOf(b => b.cnss && b.taxable && !b.exceptional)
+  const exceptionalCnssSubject = sumOf(b => b.cnss && b.taxable && !!b.exceptional)
+  const cnssShare = (subject: number) => (cnssBase > 0 ? cnssEmployee * subject / cnssBase : 0)
+  const regularTaxable = extras.length === 0
+    ? roundMillime(grossSalary - cnssEmployee) // chemin historique, inchangé
+    : roundMillime(coreGross + sumOf(b => b.taxable && !b.exceptional) - cnssShare(regularCnssSubject))
+  const exceptionalTaxable = roundMillime(Math.max(0, sumOf(b => b.taxable && !!b.exceptional) - cnssShare(exceptionalCnssSubject)))
+  const taxableMonthly = roundMillime(regularTaxable + exceptionalTaxable)
+
+  const annualTaxable = regularTaxable * 12
   const annualHeadOfFamilyDeduction = input.isHeadOfFamily ? params.headOfFamilyDeduction : 0
   const children = Math.max(0, Math.floor(Number(input.childrenCount) || 0))
   const annualChildrenDeduction = Math.min(children, params.maxChildren) * params.childDeduction
-  const annualTaxBase = Math.max(0, annualTaxable - annualProfessionalExpenses - annualHeadOfFamilyDeduction - annualChildrenDeduction)
+  const taxBaseOf = (annual: number) => {
+    const fp = Math.min(annual * params.professionalExpensesRate / 100, params.professionalExpensesCap)
+    return { fp, base: Math.max(0, annual - fp - annualHeadOfFamilyDeduction - annualChildrenDeduction) }
+  }
+  const { fp: annualProfessionalExpenses, base: annualTaxBase } = taxBaseOf(annualTaxable)
+  const cssOf = (b: number) => (b > params.cssExemptionThreshold ? b * params.cssRate / 100 : 0)
 
   const annualIrpp = computeAnnualIrpp(annualTaxBase, params.irppBrackets)
-  const annualCss = annualTaxBase > params.cssExemptionThreshold ? annualTaxBase * params.cssRate / 100 : 0
+  const annualCss = cssOf(annualTaxBase)
 
-  const irpp = roundMillime(annualIrpp / 12)
-  const css = roundMillime(annualCss / 12)
+  // Rémunération exceptionnelle : impôt annuel marginal (avec − sans), retenu en totalité ce mois-ci
+  let exceptionalIrpp = 0
+  let exceptionalCss = 0
+  if (exceptionalTaxable > 0) {
+    const withExc = taxBaseOf(annualTaxable + exceptionalTaxable).base
+    exceptionalIrpp = Math.max(0, computeAnnualIrpp(withExc, params.irppBrackets) - annualIrpp)
+    exceptionalCss = Math.max(0, cssOf(withExc) - annualCss)
+  }
+
+  const irpp = roundMillime(annualIrpp / 12 + exceptionalIrpp)
+  const css = roundMillime(annualCss / 12 + exceptionalCss)
   const otherDeductions = roundMillime(Math.max(0, v(input.otherDeductions)))
   const totalEmployeeDeductions = roundMillime(cnssEmployee + irpp + css + otherDeductions)
 
@@ -212,6 +265,9 @@ export function computePayslip(input: PayslipInput, params: PayrollParams = DEFA
     cnssEmployee,
     cnssEmployer,
     taxableMonthly,
+    cnssBase,
+    exceptionalTaxable,
+    extraBonusesTotal,
     annualTaxable: roundMillime(annualTaxable),
     annualProfessionalExpenses: roundMillime(annualProfessionalExpenses),
     annualHeadOfFamilyDeduction: roundMillime(annualHeadOfFamilyDeduction),

@@ -16,6 +16,7 @@ import { useSession } from '@/hooks/useSession'
 import { useTranslations, useLocale } from 'next-intl'
 import { apiErrorMessage } from '@/lib/zod-helpers'
 import type { LedgerResult } from '@/lib/ledger'
+import FecExportButton from '@/components/accounting/plus/FecExportButton'
 
 export default function LedgerPage() {
   const t = useTranslations('Accounting.ledger')
@@ -160,6 +161,12 @@ export default function LedgerPage() {
             </>
           )}
         </button>
+        <FecExportButton
+          periods={periods}
+          periodId={periodId}
+          startDate={periodId ? '' : from}
+          endDate={periodId ? '' : to}
+        />
       </div>
 
       {error && (

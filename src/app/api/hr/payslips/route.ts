@@ -3,8 +3,10 @@ import { requireTenant, requireSession } from '@/lib/api-auth'
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { payrollParamsFromRecord } from "@/lib/payroll";
-import { computeEmployeePayslip, payslipAmounts, payslipReference, payrollErrorMessage } from "@/lib/payroll-payslip";
+import { computeEmployeePayslip, payslipAmounts, payslipReference, payrollErrorMessage, type PayslipVariables } from "@/lib/payroll-payslip";
 import { attendancePayrollDeductions } from "@/lib/hr-attendance";
+import { computeWithMovements } from "@/lib/payroll-movements";
+import { loadMovementContexts, replacePayslipLines } from "@/services/hr-plus";
 
 
 export async function GET(req: NextRequest) {
@@ -108,9 +110,13 @@ export async function POST(req: NextRequest) {
       prisma.delay.findMany({ where: { tenantId, employeeId: { in: ids }, statut: "APPROUVE", date: { gte: monthStart, lt: nextMonth } } }).catch((e) => { console.warn("Retards illisibles :", e); return []; }),
     ]);
 
+    // Primes récurrentes, 13e mois, avances et prêts (tables de la migration 20261218110000 ; absentes → paie inchangée)
+    const { contexts: movementContexts, warning } = await loadMovementContexts(tenantId, ids, mois, annee);
+
     let generated = 0;
     let updated = 0;
     const skipped: { employee: string; reason: string }[] = [];
+    const warnings: string[] = warning ? [warning] : [];
 
     for (const employeeId of employeeIds.map(String)) {
       const employee = byId.get(employeeId);
@@ -132,19 +138,32 @@ export async function POST(req: NextRequest) {
         absences: absences.filter((a) => a.employeeId === employeeId),
         delays: delays.filter((d) => d.employeeId === employeeId),
       });
-      const vars = { ...(existing ?? {}), deductionAbsences: attendance.deductionAbsences, deductionRetards: attendance.deductionRetards };
-      const computation = computeEmployeePayslip(employee, params, vars);
+      const baseVars = { ...(existing ?? {}), deductionAbsences: attendance.deductionAbsences, deductionRetards: attendance.deductionRetards };
+      const movementCtx = movementContexts?.get(employeeId);
+      let vars: PayslipVariables = baseVars;
+      let computation;
+      let autoLines: Parameters<typeof replacePayslipLines>[2] | null = null;
+      if (movementCtx) {
+        const r = computeWithMovements(employee, params, baseVars, movementCtx, mois, annee);
+        computation = r.computation;
+        vars = r.vars;
+        autoLines = r.lines;
+        if (r.deferred > 0) warnings.push(`${label} : ${r.deferred.toFixed(3)} DT d'avance / prêt reporté(s) (net insuffisant)`);
+      } else {
+        computation = computeEmployeePayslip(employee, params, baseVars);
+      }
       const amounts = { ...payslipAmounts(employee, computation, vars), joursTravailles: attendance.joursTravailles };
 
       try {
+        let saved: { id: string };
         if (existing) {
-          await prisma.paySlip.update({
+          saved = await prisma.paySlip.update({
             where: { id: existing.id },
             data: amounts as any, // TODO prisma generate (css, cnssPatronal)
           });
           updated++;
         } else {
-          await prisma.paySlip.create({
+          saved = await prisma.paySlip.create({
             data: {
               tenantId,
               employeeId,
@@ -156,6 +175,14 @@ export async function POST(req: NextRequest) {
             } as any, // TODO prisma generate (css, cnssPatronal)
           });
           generated++;
+        }
+        if (autoLines) {
+          try {
+            await replacePayslipLines(tenantId, { id: saved.id, employeeId, mois, annee }, autoLines);
+          } catch (lineErr) {
+            console.error(`Lignes du bulletin ${label} :`, lineErr);
+            warnings.push(`${label} : détail des primes / retenues non enregistré (relancez la génération)`);
+          }
         }
       } catch (e) {
         console.error(`Bulletin ${label} :`, e);
@@ -174,7 +201,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ generated, updated, skipped }, { status: 201 });
+    return NextResponse.json({ generated, updated, skipped, warnings }, { status: 201 });
   } catch (error) {
     console.error("POST /api/hr/payslips :", error);
     return NextResponse.json({ error: payrollErrorMessage(error) }, { status: 500 });

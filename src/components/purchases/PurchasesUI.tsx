@@ -55,10 +55,12 @@ export function PurchaseStatus({ status }: { status: string }) {
 }
 
 const NAV = [
+  { href: '/commercial/documents/supplier-quotes', key: 'nav_quotes' },
   { href: '/commercial/documents/supplier-orders', key: 'nav_orders' },
   { href: '/commercial/documents/supplier-receipts', key: 'nav_receipts' },
   { href: '/commercial/documents/supplier-invoices', key: 'nav_invoices' },
   { href: '/commercial/documents/supplier-returns', key: 'nav_returns' },
+  { href: '/commercial/documents/stock-exits', key: 'nav_stock_exits' },
 ] as const
 
 export function PurchaseNav() {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { Fragment, useState, useEffect, useMemo } from 'react'
 import { Link } from '@/i18n/routing'
 import { useTranslations, useLocale } from 'next-intl'
 import {
@@ -8,6 +8,10 @@ import {
   User, Printer, ExternalLink, FileCode, Edit, Trash2,
   ChevronDown, X, RefreshCw
 } from 'lucide-react'
+import {
+  QUOTE_TABS, INVOICE_TABS, countByTab, groupByMonth, isInvoiceType, matchesTab, monthKey, trackingStatus,
+} from '@/lib/commercial/document-status'
+import { MonthControls, StatusActionButtons, StatusTabs, TrackingBadge, useMonthLabel } from '@/components/commercial/plus/DocTracking'
 
 interface DocumentListProps {
   tenantId: string
@@ -45,6 +49,13 @@ export default function DocumentList({
   const [showFilters, setShowFilters] = useState(false)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  // Suivi fin (devis / factures) : onglets de statut calculés côté client, filtre et vue par mois
+  const tracked = type === 'QUOTE' || isInvoiceType(type)
+  const tabs: string[] = type === 'QUOTE' ? QUOTE_TABS : isInvoiceType(type) ? INVOICE_TABS : []
+  const [tab, setTab] = useState('ALL')
+  const [month, setMonth] = useState('ALL')
+  const [grouped, setGrouped] = useState(false)
+  const monthLabel = useMonthLabel()
 
   const docName = dt(type)
   const statusLabel = (s: string) => (dt.has(`STATUS.${s}`) ? dt(`STATUS.${s}`) : s)
@@ -55,7 +66,7 @@ export default function DocumentList({
     try {
       const params = new URLSearchParams({ tenantId })
       if (type) params.set('type', type)
-      if (status !== 'TOUT') params.set('status', status)
+      if (status !== 'TOUT' && !tracked) params.set('status', status)
       const res = await fetch(`${apiEndpoint}?${params}`)
       if (res.ok) setDocs(await res.json())
     } catch (e) { console.error(e) }
@@ -64,10 +75,12 @@ export default function DocumentList({
 
   useEffect(() => { if (tenantId) fetchDocs() }, [tenantId, status])
 
-  const filtered = useMemo(() => {
-    if (!search && !dateFrom && !dateTo) return docs
+  // Base des compteurs d'onglets : recherche, dates et mois appliqués, onglet non appliqué
+  const baseFiltered = useMemo(() => {
     const q = search.toLowerCase()
     return docs.filter(d => {
+      if (month !== 'ALL' && monthKey(d.date) !== month) return false
+      if (!search && !dateFrom && !dateTo) return true
       const matchSearch = !search || (
         d.number?.toLowerCase().includes(q) ||
         d.client?.name?.toLowerCase().includes(q) ||
@@ -78,7 +91,14 @@ export default function DocumentList({
       const matchDateTo = !dateTo || docDate <= new Date(dateTo)
       return matchSearch && matchDateFrom && matchDateTo
     })
-  }, [docs, search, dateFrom, dateTo])
+  }, [docs, search, dateFrom, dateTo, month])
+
+  const tabCounts = useMemo(() => (tracked ? countByTab(baseFiltered, tabs) : {}), [baseFiltered, tracked, tabs])
+  const filtered = useMemo(
+    () => (tracked && tab !== 'ALL' ? baseFiltered.filter(d => matchesTab(d, tab)) : baseFiltered),
+    [baseFiltered, tracked, tab],
+  )
+  const monthGroups = useMemo(() => (grouped ? groupByMonth(filtered) : [{ key: 'ALL', docs: filtered, count: filtered.length, totalTTC: 0 }]), [grouped, filtered])
 
   const stats = useMemo(() => ({
     total: filtered.length,
@@ -156,16 +176,19 @@ export default function DocumentList({
             className="w-full ps-11 pe-4 py-2.5 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl text-sm text-stone-900 dark:text-white focus:ring-2 focus:ring-teal-500/10 focus:border-teal-500 outline-none shadow-sm transition-all text-start" />
         </div>
         <div className="flex gap-2 flex-wrap">
-          <select value={status} onChange={e => setStatus(e.target.value)}
+          <MonthControls dates={docs.map(d => d.date)} month={month} onMonth={setMonth} grouped={grouped} onGrouped={setGrouped} />
+          {!tracked && <select value={status} onChange={e => setStatus(e.target.value)}
             className="ps-3 pe-8 py-2.5 border border-stone-200 dark:border-zinc-800 rounded-xl text-sm font-bold text-stone-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 shadow-sm appearance-none cursor-pointer hover:bg-stone-50 dark:hover:bg-zinc-800 transition-all">
             {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s === 'TOUT' ? t('filter_status') : statusLabel(s)}</option>)}
-          </select>
+          </select>}
           <button onClick={() => setShowFilters(!showFilters)}
             className={`p-2.5 border rounded-xl text-sm font-bold transition-all shadow-sm ${showFilters ? `${c.bg} text-white border-transparent` : 'border-stone-200 dark:border-zinc-800 text-stone-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800'}`}>
             <Filter className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {tracked && <StatusTabs tabs={tabs} counts={tabCounts} value={tab} onChange={setTab} />}
 
       {/* Date Filters */}
       {showFilters && (
@@ -207,7 +230,14 @@ export default function DocumentList({
                 <tr><td colSpan={10} className="px-6 py-16 text-center text-stone-400 dark:text-zinc-600 font-bold text-sm tracking-tight">{t('loading')}</td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={10} className="px-6 py-16 text-center text-stone-400 dark:text-zinc-600 font-bold text-sm tracking-tight">{t('no_docs_found', { label: docName })}</td></tr>
-              ) : filtered.map(doc => (
+              ) : monthGroups.map(group => (<Fragment key={group.key}>
+                {grouped && (
+                  <tr className="bg-stone-50/70 dark:bg-zinc-800/40">
+                    <td colSpan={7} className="px-6 py-2 text-xs font-black uppercase tracking-widest text-stone-600 dark:text-zinc-300 capitalize">{monthLabel(group.key)} · {group.count}</td>
+                    <td colSpan={2} className="px-6 py-2 text-end font-mono font-black text-sm text-stone-900 dark:text-white">{fmt(group.totalTTC)} {t('dt')}</td>
+                  </tr>
+                )}
+                {group.docs.map(doc => (
                 <tr key={doc.id} className="hover:bg-stone-50/80 dark:hover:bg-zinc-800/30 transition-all group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3 text-start">
@@ -245,12 +275,14 @@ export default function DocumentList({
                     </div>
                   </td>
                   <td className="px-6 py-4 text-start">
+                    {tracked ? <TrackingBadge status={String(trackingStatus(doc))} /> : (
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${STATUS_COLORS[doc.status] || STATUS_COLORS.DRAFT}`}>
                       {statusLabel(doc.status)}
-                    </span>
+                    </span>)}
                   </td>
                   <td className="px-6 py-4 text-end">
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-all">
+                      {tracked && <StatusActionButtons doc={doc} onChanged={fetchDocs} />}
                       {doc.status !== 'PAID' && doc.status !== 'CANCELLED' && (
                         <button className="p-2 bg-stone-50 dark:bg-zinc-800 hover:bg-teal-50 dark:hover:bg-teal-500/10 text-stone-400 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg transition-all border border-transparent hover:border-teal-500/10" title={t('actions.edit')}>
                           <Edit className="w-4 h-4" />
@@ -262,7 +294,8 @@ export default function DocumentList({
                     </div>
                   </td>
                 </tr>
-              ))}
+                ))}
+              </Fragment>))}
             </tbody>
           </table>
         </div>

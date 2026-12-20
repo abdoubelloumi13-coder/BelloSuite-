@@ -8,6 +8,7 @@ import { buildForecast, type PayrollBasis } from '@/lib/cash-forecast'
 import { UNPAID_SALES_STATUSES } from '@/lib/anomalies'
 import { PURCHASE_INVOICE_TYPES } from '@/lib/firm-dashboard'
 import { vatDeadline } from '@/lib/executive'
+import { excludeOpeningEntries } from '@/lib/opening-entries'
 import { getVATDeclaration } from '@/services/accounting'
 import type { ModuleKey } from '@/lib/module-access'
 
@@ -22,7 +23,7 @@ export async function getCashForecast(tenantId: string, enabled: ModuleKey[], op
   const [cashLines, invoices, purchases] = await Promise.all([
     has('accounting')
       ? prisma.journalEntryLine.findMany({
-          where: { journalEntry: { tenantId, isPosted: true }, account: { OR: CASH.map(p => ({ accountNumber: { startsWith: p } })) } },
+          where: { journalEntry: { tenantId, isPosted: true, AND: [excludeOpeningEntries()] }, account: { OR: CASH.map(p => ({ accountNumber: { startsWith: p } })) } },
           select: { debit: true, credit: true },
         })
       : Promise.resolve([] as { debit: unknown; credit: unknown }[]),

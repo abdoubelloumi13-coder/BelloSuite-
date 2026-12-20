@@ -6,6 +6,7 @@ import { FileText, Plus, Trash2, Save, Filter, ChevronDown, ChevronRight, AlertT
 import { useSession } from '@/hooks/useSession'
 import { apiErrorMessage } from '@/lib/zod-helpers'
 import { entryTotals, validateEntryLines } from '@/lib/journal-entry-logic'
+import FecExportButton from '@/components/accounting/plus/FecExportButton'
 
 interface Journal { id: string; code: string; name: string }
 interface Period { id: string; name: string; startDate: string; endDate: string; isClosed: boolean }
@@ -225,10 +226,13 @@ export default function JournalEntriesPage() {
             <p className="text-zinc-500 text-sm font-medium">{t('subtitle')}</p>
           </div>
         </div>
-        <button onClick={showForm ? closeForm : openForm} className="flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-bold text-sm">
-          {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          {showForm ? t('cancel') : t('new')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <FecExportButton periods={periods} journals={journals} periodId={filterPeriod} journalId={filterJournal} />
+          <button onClick={showForm ? closeForm : openForm} className="flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-bold text-sm">
+            {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {showForm ? t('cancel') : t('new')}
+          </button>
+        </div>
       </div>
 
       {showForm && (

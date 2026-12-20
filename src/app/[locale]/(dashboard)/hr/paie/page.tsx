@@ -5,7 +5,8 @@ import { PayrollSummary } from "./components/PayrollSummary";
 import { PaySlipTable } from "./components/PaySlipTable";
 import { PaySlipModal } from "./components/PaySlipModal";
 import { PaieParametersModal } from "./components/PaieParametersModal";
-import { DollarSign, FileText, Users, Settings, Plus } from "lucide-react";
+import { DollarSign, FileText, Users, Settings, Plus, HandCoins, BookOpen, Landmark, FileBadge } from "lucide-react";
+import { Link } from "@/i18n/routing";
 import { useSession } from "@/hooks/useSession";
 import { useTranslations } from 'next-intl'
 import { apiErrorMessage } from "@/lib/zod-helpers";
@@ -29,6 +30,7 @@ export default function PaiePage() {
   const t = useTranslations('HR.payroll')
   const tm = useTranslations('Commercial.months')
   const tp = useTranslations('HR.payroll.params')
+  const tl = useTranslations('PayrollPlus.links')
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const { tenantId } = useSession();
@@ -107,6 +109,8 @@ export default function PaiePage() {
           data?.generated ? `${data.generated} bulletin(s) généré(s)` : "",
           data?.updated ? `${data.updated} bulletin(s) brouillon recalculé(s)` : "",
           skipped.length ? `ignorés : ${skipped.map((s: { employee: string; reason: string }) => `${s.employee} (${s.reason})`).join(", ")}` : "",
+          // Primes / 13e mois / avances / prêts : reports, migration manquante…
+          ...(Array.isArray(data?.warnings) ? data.warnings.map(String) : []),
         ].filter(Boolean);
         if (parts.length) setNotice(parts.join(" — "));
       }
@@ -183,6 +187,22 @@ export default function PaiePage() {
           </button>
         </div>
       </div>
+
+      {/* Écrans complémentaires : mouvements, journal, virements, documents */}
+      <nav aria-label={tl('aria')} className="flex flex-wrap gap-2">
+        <Link href="/hr/paie/mouvements" className="flex items-center gap-2 px-3 py-1.5 text-sm bg-white border hover:bg-gray-50 rounded-lg text-gray-700">
+          <HandCoins className="w-4 h-4 text-teal-600" />{tl('movements')}
+        </Link>
+        <Link href="/hr/paie/journal" className="flex items-center gap-2 px-3 py-1.5 text-sm bg-white border hover:bg-gray-50 rounded-lg text-gray-700">
+          <BookOpen className="w-4 h-4 text-teal-600" />{tl('journal')}
+        </Link>
+        <Link href="/hr/paie/virements" className="flex items-center gap-2 px-3 py-1.5 text-sm bg-white border hover:bg-gray-50 rounded-lg text-gray-700">
+          <Landmark className="w-4 h-4 text-teal-600" />{tl('payments')}
+        </Link>
+        <Link href="/hr/documents" className="flex items-center gap-2 px-3 py-1.5 text-sm bg-white border hover:bg-gray-50 rounded-lg text-gray-700">
+          <FileBadge className="w-4 h-4 text-teal-600" />{tl('documents')}
+        </Link>
+      </nav>
 
       {/* Period Selector */}
       <div className="flex items-center gap-4 p-4 bg-white rounded-xl border">

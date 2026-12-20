@@ -11,6 +11,7 @@ import { buildAutoEntryLines, buildEntryDescription, computeSettlement, isPostab
 import { r3 } from '@/lib/fiscal'
 import { buildPayrollJournalLines, PayrollBalanceError, type PayslipForAccounting } from '@/lib/payroll-payslip'
 import { DEFAULT_PAYROLL_PARAMS_2026, payrollParamsFromRecord } from '@/lib/payroll'
+import { excludeOpeningEntries, openingEntriesWhere } from '@/lib/opening-entries'
 
 type Db = Prisma.TransactionClient | typeof prisma
 
@@ -520,6 +521,8 @@ export async function getVATSummary(month: number, year: number, tenantId: strin
         tenantId,
         date: { gte: startDate, lte: endDate },
         NOT: { entryNumber: { startsWith: 'LIQ-TVA-' } },
+        // Les à-nouveaux (soldes 436x reportés) ne sont pas de la TVA du mois
+        AND: [excludeOpeningEntries()],
       },
       account: { accountNumber: TN_ACCOUNTS.VAT_COLLECTED }
     }
@@ -532,6 +535,8 @@ export async function getVATSummary(month: number, year: number, tenantId: strin
         tenantId,
         date: { gte: startDate, lte: endDate },
         NOT: { entryNumber: { startsWith: 'LIQ-TVA-' } },
+        // Les à-nouveaux (soldes 436x reportés) ne sont pas de la TVA du mois
+        AND: [excludeOpeningEntries()],
       },
       account: { accountNumber: TN_ACCOUNTS.VAT_DEDUCTIBLE }
     }
@@ -613,14 +618,16 @@ export async function getTrialBalance(tenantId: string, params: { startDate?: st
   const { startDate, endDate } = params
 
   // JournalEntryLine n'a pas de colonne tenantId : le filtre passe par l'écriture parente.
-  const where: any = { journalEntry: { tenantId } }
+  const where: any = { journalEntry: { tenantId, AND: [openingEntriesWhere(null)] } }
   if (startDate || endDate) {
     where.journalEntry = {
       tenantId,
       date: {
         ...(startDate && { gte: new Date(startDate) }),
         ...(endDate && { lte: new Date(endDate) }),
-      }
+      },
+      // À-nouveaux : retenus seulement s'ils ouvrent la plage (sinon double comptage avec l'historique)
+      AND: [openingEntriesWhere(startDate ? new Date(startDate) : null)],
     }
   }
 
@@ -804,6 +811,8 @@ export async function getGeneralLedger(
     journalEntry: {
       tenantId,
       ...(start || end ? { date: { ...(start && { gte: start }), ...(end && { lte: end }) } } : {}),
+      // À-nouveaux : retenus seulement s'ils ouvrent la plage (sinon double comptage avec l'historique)
+      AND: [openingEntriesWhere(start ?? null)],
     },
     ...(accountId ? { accountId } : {}),
   }

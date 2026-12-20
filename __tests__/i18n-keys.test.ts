@@ -30,11 +30,16 @@ describe('i18n', () => {
 
   it('les clés littérales utilisées dans src existent dans fr.json', () => {
     const decl = /(?:const|let)\s+(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(?:['"]([\w.]+)['"])?\s*\)/g
+    // useCommercialPlus() = useTranslations('CommercialPlus')
+    const plusDecl = /(?:const|let)\s+(\w+)\s*=\s*useCommercialPlus\(\s*\)/g
     const missing: string[] = []
     for (const file of walk(path.join(process.cwd(), 'src'))) {
       const src = fs.readFileSync(file, 'utf8')
-      for (const m of src.matchAll(decl)) {
-        const [, v, ns = ''] = m
+      const decls: Array<[string, string]> = [
+        ...[...src.matchAll(decl)].map(m => [m[1], m[2] ?? ''] as [string, string]),
+        ...[...src.matchAll(plusDecl)].map(m => [m[1], 'CommercialPlus'] as [string, string]),
+      ]
+      for (const [v, ns] of decls) {
         const call = new RegExp(`(?<![\\w.])${esc(v)}(?:\\.(?:rich|raw|markup))?\\(\\s*['"]([\\w.-]+)['"]`, 'g')
         for (const c of src.matchAll(call)) {
           const key = (ns ? `${ns}.` : '') + c[1]

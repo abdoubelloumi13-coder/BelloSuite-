@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { computeOvertimeAmount, hourlyRate, payrollParamsFromRecord, roundMillime } from "@/lib/payroll";
 import { computeEmployeePayslip, payslipAmounts, payrollErrorMessage } from "@/lib/payroll-payslip";
+import { extrasFromLines } from "@/lib/payroll-movements";
+import { getPayslipLinesSafe } from "@/services/hr-plus";
 
 /**
  * POST /api/hr/payslips/overtime { payslipId, hours, rate? }
@@ -45,8 +47,11 @@ export async function POST(req: NextRequest) {
     const hourly = hourlyRate(Number(payslip.employee.salary || payslip.salaireBase), params);
     const amount = computeOvertimeAmount(h, Number(rate) || 1.25, hourly);
 
+    // Primes / 13e mois enregistrés sur le bulletin (lignes automatiques) : conservés au recalcul
+    const { extraBonuses } = extrasFromLines(await getPayslipLinesSafe(ctx.tenantId, payslip.id));
     const vars = {
       ...payslip,
+      extraBonuses,
       heuresSupQte: roundMillime(Number(payslip.heuresSupQte) + h),
       heuresSupMontant: roundMillime(Number(payslip.heuresSupMontant) + amount),
     };

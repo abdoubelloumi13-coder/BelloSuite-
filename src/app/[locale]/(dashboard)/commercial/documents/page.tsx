@@ -1,20 +1,28 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Fragment, useState, useEffect, useMemo } from 'react'
 import { Search, FileText, Calendar, User, Download, ExternalLink, Printer, FileCode, Plus } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useTranslations, useLocale } from 'next-intl'
 import { useSession } from '@/hooks/useSession'
+import { INVOICE_TABS, countByTab, groupByMonth, matchesTab, monthKey, remainingAmount, settledAmount, trackingStatus } from '@/lib/commercial/document-status'
+import { MonthControls, StatusActionButtons, StatusTabs, TrackingBadge, useMonthLabel } from '@/components/commercial/plus/DocTracking'
+import { useCommercialPlus } from '@/components/commercial/plus/useCommercialPlus'
 
 export default function InvoicesPage() {
   const t = useTranslations('Commercial.Invoices')
-  const dt = useTranslations('Commercial.DocumentTypes')
   const et = useTranslations('EInvoice')
   const locale = useLocale()
   const [invoices, setInvoices] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const { tenantId } = useSession()
+  const tp = useCommercialPlus()
+  const monthLabel = useMonthLabel()
+  // Suivi : onglets Envoyée / Payée partiellement / Payée / Impayée (échue)…, filtre et vue par mois
+  const [tab, setTab] = useState('ALL')
+  const [month, setMonth] = useState('ALL')
+  const [grouped, setGrouped] = useState(false)
 
   useEffect(() => {
     fetchInvoices(tenantId)
@@ -56,10 +64,14 @@ export default function InvoicesPage() {
     window.location.assign(`/${locale}/print/invoice/${inv.id}`)
   }
 
-  const filteredInvoices = Array.isArray(invoices) ? invoices.filter(inv => 
-    inv.number.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    inv.client?.name.toLowerCase().includes(searchTerm.toLowerCase())
-  ) : []
+  const searched = useMemo(() => (Array.isArray(invoices) ? invoices.filter(inv =>
+    (month === 'ALL' || monthKey(inv.date) === month) && (
+    inv.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    inv.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()))
+  ) : []), [invoices, searchTerm, month])
+  const tabCounts = useMemo(() => countByTab(searched, INVOICE_TABS), [searched])
+  const filteredInvoices = useMemo(() => (tab === 'ALL' ? searched : searched.filter(inv => matchesTab(inv, tab))), [searched, tab])
+  const groups = useMemo(() => (grouped ? groupByMonth(filteredInvoices) : [{ key: 'ALL', docs: filteredInvoices, count: filteredInvoices.length, totalTTC: 0 }]), [grouped, filteredInvoices])
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto min-h-screen bg-transparent pt-0 text-start">
@@ -79,7 +91,8 @@ export default function InvoicesPage() {
       </div>
 
       {/* Search Bar */}
-      <div className="relative group max-w-md">
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+      <div className="relative group max-w-md flex-1">
         <Search className="w-5 h-5 absolute inset-inline-start-4 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-teal-400 transition-colors" />
         <input 
           placeholder={t('search_placeholder')}
@@ -88,6 +101,10 @@ export default function InvoicesPage() {
           className="w-full bg-white dark:bg-zinc-900/40 backdrop-blur-xl border border-stone-200 dark:border-zinc-800 focus:border-teal-500/50 rounded-2xl ps-12 pe-4 py-4 text-stone-900 dark:text-white outline-none transition-all shadow-sm text-start"
         />
       </div>
+      <MonthControls dates={Array.isArray(invoices) ? invoices.map(i => i.date) : []} month={month} onMonth={setMonth} grouped={grouped} onGrouped={setGrouped} />
+      </div>
+
+      <StatusTabs tabs={INVOICE_TABS} counts={tabCounts} value={tab} onChange={setTab} />
 
       {/* Invoices List */}
       <div className="bg-white dark:bg-zinc-900/40 backdrop-blur-xl border border-stone-200 dark:border-zinc-800/50 rounded-[2.5rem] overflow-hidden shadow-2xl shadow-teal-500/5">
@@ -108,7 +125,15 @@ export default function InvoicesPage() {
                 <tr><td colSpan={6} className="px-8 py-20 text-center text-zinc-500 font-bold uppercase tracking-widest text-xs">{t('loading')}</td></tr>
               ) : filteredInvoices.length === 0 ? (
                 <tr><td colSpan={6} className="px-8 py-20 text-center text-zinc-500 font-bold uppercase tracking-widest text-xs">{t('no_invoices')}</td></tr>
-              ) : filteredInvoices.map((inv) => (
+              ) : groups.map(group => (<Fragment key={group.key}>
+                {grouped && (
+                  <tr className="bg-stone-50/70 dark:bg-zinc-800/40">
+                    <td colSpan={3} className="px-8 py-2 text-xs font-black uppercase tracking-widest text-stone-600 dark:text-zinc-300 capitalize">{monthLabel(group.key)} · {group.count}</td>
+                    <td className="px-6 py-2 text-end font-mono font-black text-sm text-stone-900 dark:text-white">{group.totalTTC.toFixed(3)} {t('currency') || 'TND'}</td>
+                    <td colSpan={2} />
+                  </tr>
+                )}
+                {group.docs.map((inv) => (
                 <tr key={inv.id} className="hover:bg-stone-50 dark:hover:bg-zinc-800/30 transition-all group">
                   <td className="px-8 py-6">
                     <div className="flex items-center gap-4">
@@ -143,16 +168,14 @@ export default function InvoicesPage() {
                      <p className="text-[9px] text-zinc-500 font-bold">{t('vat_incl')} {Number(inv.totalVAT).toFixed(3)} {t('currency') || 'TND'}</p>
                   </td>
                   <td className="px-6 py-6">
-                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
-                      inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 border border-emerald-500/20' :
-                      inv.status === 'DRAFT' ? 'bg-stone-100 dark:bg-zinc-800/80 text-zinc-500 border border-stone-200 dark:border-zinc-700' :
-                      'bg-amber-500/10 text-amber-600 dark:text-amber-500 border border-amber-500/20'
-                    }`}>
-                      {dt.has(`STATUS.${inv.status}`) ? dt(`STATUS.${inv.status}`) : inv.status}
-                    </span>
+                    <TrackingBadge status={String(trackingStatus(inv))} />
+                    {settledAmount(inv) > 0 && remainingAmount(inv) > 0 && (
+                      <p className="mt-1 text-[9px] font-bold text-zinc-500">{tp('invoices.remaining', { amount: remainingAmount(inv).toFixed(3) })}</p>
+                    )}
                   </td>
                   <td className="px-8 py-6 text-end">
-                    <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-all">
+                    <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-all">
+                      <StatusActionButtons doc={inv} onChanged={() => fetchInvoices(tenantId)} />
                       <button 
                         type="button"
                         onClick={() => exportTEIF(inv)}
@@ -170,7 +193,8 @@ export default function InvoicesPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                ))}
+              </Fragment>))}
             </tbody>
           </table>
         </div>

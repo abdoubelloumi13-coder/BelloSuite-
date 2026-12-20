@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { BusinessError } from '@/lib/errors'
+import { excludeOpeningEntries } from '@/lib/opening-entries'
 
 // ─── Zod Schemas ────────────────────────────────────────────
 
@@ -72,7 +73,8 @@ export async function getReconciliationData(tenantId: string, bankAccountId?: st
       journalEntry: { 
         tenantId, 
         isPosted: true, 
-        journal: { type: { in: ['BANK', 'CASH'] } } 
+        journal: { type: { in: ['BANK', 'CASH'] } },
+        AND: [excludeOpeningEntries()],
       },
       reconciliations: { none: {} },
     },

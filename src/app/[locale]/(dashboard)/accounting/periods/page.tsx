@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Calendar, Plus, Save, AlertTriangle, CheckCircle2, Lock, Unlock, X } from 'lucide-react'
+import { Calendar, Plus, Save, AlertTriangle, CheckCircle2, Lock, Unlock, X, ArrowRightLeft } from 'lucide-react'
+import { Link } from '@/i18n/routing'
 import { apiErrorMessage } from '@/lib/zod-helpers'
 import { useSession } from '@/hooks/useSession'
 import { useTranslations, useLocale } from 'next-intl'
@@ -24,6 +25,7 @@ interface ClosingPreview {
 
 export default function PeriodsPage() {
   const t = useTranslations('Accounting.periods')
+  const tp = useTranslations('AccountingPlus.opening')
   const locale = useLocale()
   const { tenantId } = useSession()
   const [periods, setPeriods] = useState<Period[]>([])
@@ -248,6 +250,11 @@ export default function PeriodsPage() {
                         <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-widest rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1.5">
                           <CheckCircle2 className="w-3 h-3" /> {t('open')}
                         </span>
+                      )}
+                      {period.isClosed && (
+                        <Link href={`/accounting/opening?periodId=${period.id}`} className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 border border-teal-500/20">
+                          <ArrowRightLeft className="w-3 h-3" /> {tp('link_from_periods')}
+                        </Link>
                       )}
                       {period.isClosed && confirmReopen === period.id ? (
                         <span className="flex items-center gap-2">

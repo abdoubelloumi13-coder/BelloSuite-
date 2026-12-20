@@ -44,6 +44,8 @@ model Supplier {
   purchaseOrders  PurchaseOrder[]
   goodsReceipts   GoodsReceipt[]
   supplierReturns SupplierReturn[]
+  /// Devis fournisseurs (demandes de prix, DF) — migration 20261218120000
+  supplierQuotes  SupplierQuote[]
 
   @@unique([tenantId, code])
 }
@@ -624,4 +626,162 @@ enum PaymentMethodType {
   VIREMENT
   CHEQUE
   ESPECE
+}
+
+// ============================================
+// MODULE: COMMERCIAL — PARITÉ TRIODAX
+// Tables additives (migration supabase/migrations/20261218120000_commercial_triodax_parity.sql) :
+// aucune colonne ajoutée aux tables existantes, les écrans historiques restent fonctionnels
+// tant que la migration n'est pas jouée.
+// ============================================
+
+/// Devis fournisseur (demande de prix) : numéroté DF (séquence DocumentSequence), convertible en
+/// bon de commande fournisseur (PurchaseOrder type ORDER). Ne mouvemente jamais le stock.
+model SupplierQuote {
+  id               String    @id @default(uuid())
+  tenantId         String
+  number           String
+  supplierId       String?
+  supplier         Supplier? @relation(fields: [supplierId], references: [id])
+  /// DRAFT | SENT | RECEIVED | ACCEPTED | REJECTED | CONVERTED | CANCELLED
+  status           String    @default("DRAFT")
+  date             DateTime  @default(now())
+  /// Date limite de validité de l'offre
+  validUntil       DateTime?
+  /// Référence de l'offre du fournisseur
+  supplierRef      String?
+  notes            String?
+  subtotal         Decimal   @default(0)
+  taxAmount        Decimal   @default(0)
+  total            Decimal   @default(0)
+  /// Bon de commande fournisseur issu de la conversion
+  convertedOrderId String?
+  convertedAt      DateTime?
+  createdById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
+
+  items SupplierQuoteItem[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+}
+
+model SupplierQuoteItem {
+  id          String        @id @default(uuid())
+  quoteId     String
+  quote       SupplierQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  productId   String?
+  description String
+  quantity    Decimal
+  unitPrice   Decimal
+  vatRate     Decimal       @default(19)
+  total       Decimal       @default(0)
+
+  @@index([quoteId])
+}
+
+/// Bon de sortie : sortie de stock sans facture (don, casse, usage interne, perte, échantillon).
+/// Numéroté BS ; chaque ligne crée un mouvement EXIT via services/stock#applyMovementTx
+/// (sourceType STOCK_EXIT). L'annulation recrée une entrée au même coût.
+model StockExit {
+  id           String    @id @default(uuid())
+  tenantId     String
+  number       String
+  warehouseId  String?
+  /// DONATION | BREAKAGE | INTERNAL_USE | LOSS | SAMPLE | OTHER
+  reason       String
+  /// Précision libre du motif (obligatoire pour OTHER)
+  reasonDetail String?
+  /// Bénéficiaire (don) / service consommateur (usage interne)
+  beneficiary  String?
+  /// VALIDATED | CANCELLED
+  status       String    @default("VALIDATED")
+  date         DateTime  @default(now())
+  notes        String?
+  /// Valeur de la sortie au coût (CMUP), en dinars
+  totalCost    Decimal   @default(0)
+  createdById  String?
+  cancelledAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+
+  items StockExitItem[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, date])
+}
+
+model StockExitItem {
+  id          String    @id @default(uuid())
+  exitId      String
+  stockExit   StockExit @relation(fields: [exitId], references: [id], onDelete: Cascade)
+  productId   String
+  description String?
+  quantity    Decimal
+  /// Coût unitaire retenu par le mouvement de stock (CMUP)
+  unitCost    Decimal   @default(0)
+
+  @@index([exitId])
+}
+
+/// Liste de prix : remise globale (%) et/ou prix spécifique / remise par article.
+model PriceList {
+  id              String   @id @default(uuid())
+  tenantId        String
+  name            String
+  description     String?
+  /// Remise (%) appliquée aux articles sans règle spécifique
+  defaultDiscount Decimal  @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  items  PriceListItem[]
+  groups ClientGroup[]
+
+  @@unique([tenantId, name])
+}
+
+model PriceListItem {
+  id          String    @id @default(uuid())
+  priceListId String
+  priceList   PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  productId   String
+  /// Prix unitaire HT spécifique (remplace le prix de vente de l'article)
+  price       Decimal?
+  /// Remise (%) spécifique à l'article
+  discount    Decimal?
+
+  @@unique([priceListId, productId])
+}
+
+/// Groupe de clients (revendeurs, grands comptes…) portant éventuellement une liste de prix.
+model ClientGroup {
+  id          String     @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  priceListId String?
+  priceList   PriceList? @relation(fields: [priceListId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @default(now()) @updatedAt
+
+  members ClientGroupMember[]
+
+  @@unique([tenantId, name])
+}
+
+/// Appartenance d'un client à un groupe (un client = un groupe au plus). Table séparée :
+/// la table Client n'est pas modifiée.
+model ClientGroupMember {
+  id        String      @id @default(uuid())
+  tenantId  String
+  clientId  String
+  groupId   String
+  group     ClientGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([tenantId, clientId])
+  @@index([groupId])
 }

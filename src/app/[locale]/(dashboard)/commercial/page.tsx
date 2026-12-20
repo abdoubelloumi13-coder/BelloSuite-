@@ -7,9 +7,12 @@ import {
   Users, Truck, Package, FileText,
   TrendingUp, Clock, CheckCircle, AlertTriangle,
   ArrowRight, Plus, CreditCard, Receipt,
-  ArrowUpRight, ArrowDownRight, RefreshCw, ScanLine
+  ArrowUpRight, ArrowDownRight, RefreshCw, ScanLine,
+  FileQuestion, PackageMinus, Tags, FileCog
 } from 'lucide-react'
 import { useSession } from '@/hooks/useSession'
+import { useCommercialPlus } from '@/components/commercial/plus/useCommercialPlus'
+import { BillingTodo } from '@/components/commercial/plus/BillingTodo'
 
 function StatCard({ 
   label, value, sub, icon: Icon, color, trend 
@@ -54,6 +57,7 @@ function StatCard({
 
 export default function CommercialDashboard() {
   const t = useTranslations('Commercial')
+  const tp = useCommercialPlus()
   const locale = useLocale()
   const isRTL = locale === 'ar'
   
@@ -71,6 +75,10 @@ export default function CommercialDashboard() {
     { key: 'supplier_order', label: t('doc_types.supplier_order'), icon: Package, href: '/commercial/documents/supplier-orders', color: 'amber', desc: t('doc_types.supplier_order_desc') },
     { key: 'supplier_receipt', label: t('doc_types.supplier_receipt'), icon: Truck, href: '/commercial/documents/supplier-receipts', color: 'teal', desc: t('doc_types.supplier_receipt_desc') },
     { key: 'scan', label: t('doc_types.scan'), icon: ScanLine, href: '/commercial/scan', color: 'teal', desc: t('doc_types.scan_desc') },
+    { key: 'supplier_quote', label: tp('tiles.supplier_quotes'), icon: FileQuestion, href: '/commercial/documents/supplier-quotes', color: 'amber', desc: tp('tiles.supplier_quotes_desc') },
+    { key: 'stock_exit', label: tp('tiles.stock_exits'), icon: PackageMinus, href: '/commercial/documents/stock-exits', color: 'purple', desc: tp('tiles.stock_exits_desc') },
+    { key: 'price_lists', label: tp('tiles.price_lists'), icon: Tags, href: '/commercial/price-lists', color: 'emerald', desc: tp('tiles.price_lists_desc') },
+    { key: 'document_settings', label: tp('tiles.document_settings'), icon: FileCog, href: '/commercial/settings/documents', color: 'blue', desc: tp('tiles.document_settings_desc') },
   ]
 
   useEffect(() => {
@@ -160,6 +168,9 @@ export default function CommercialDashboard() {
         <StatCard label={t('pending')} value={fmt(stats.unpaidTTC)} sub={t('pending_desc')} icon={Clock} color="amber" />
         <StatCard label={t('overdue')} value={fmt(stats.overdueTTC)} sub={t('overdue_desc')} icon={AlertTriangle} color="red" trend={-5} />
       </div>
+
+      {/* À faire + Top 5 clients (année de la période choisie) */}
+      <BillingTodo year={period.year} />
 
       {/* Quick Actions / Link Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

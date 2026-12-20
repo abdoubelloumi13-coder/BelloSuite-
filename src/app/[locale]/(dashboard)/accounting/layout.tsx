@@ -2,11 +2,12 @@
 
 import React from 'react'
 import { Link, usePathname } from '@/i18n/routing'
-import { BookOpen, Calendar, Settings2, FileText, CheckCircle2, Percent, Scale, Landmark, TrendingUp } from 'lucide-react'
+import { BookOpen, Calendar, Settings2, FileText, CheckCircle2, Percent, Scale, Landmark, TrendingUp, LayoutTemplate, Repeat, Hourglass, Target, ArrowRightLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 export default function AccountingLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('Accounting.tabs')
+  const tp = useTranslations('AccountingPlus.tabs')
   const pathname = usePathname()
 
   const tabs = [
@@ -14,8 +15,13 @@ export default function AccountingLayout({ children }: { children: React.ReactNo
     { name: t('journals'), path: '/accounting/journals', icon: Settings2 },
     { name: t('periods'), path: '/accounting/periods', icon: Calendar },
     { name: t('entries'), path: '/accounting/entries', icon: FileText },
+    { name: tp('templates'), path: '/accounting/templates', icon: LayoutTemplate },
+    { name: tp('recurring'), path: '/accounting/recurring', icon: Repeat },
+    { name: tp('opening'), path: '/accounting/opening', icon: ArrowRightLeft },
     { name: t('ledger'), path: '/accounting/ledger', icon: CheckCircle2 },
+    { name: tp('aged_balance'), path: '/accounting/aged-balance', icon: Hourglass },
     { name: t('statements'), path: '/accounting/statements', icon: Scale },
+    { name: tp('budgets'), path: '/accounting/budgets', icon: Target },
     { name: t('bank'), path: '/accounting/bank', icon: Landmark },
     { name: t('cash_forecast'), path: '/accounting/cash-forecast', icon: TrendingUp },
     { name: t('vat'), path: '/accounting/tva', icon: Percent }

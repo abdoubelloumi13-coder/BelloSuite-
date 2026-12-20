@@ -19,6 +19,7 @@ import { UNPAID_SALES_STATUSES } from '@/lib/anomalies'
 import { ensureAccount, ensureJournal, ensurePeriodFor, postPaymentToAccounting } from '@/services/accounting'
 import { nextEntryNumber } from '@/lib/journal-entry-logic'
 import { TN_ACCOUNTS } from '@/lib/tunisian-chart-of-accounts'
+import { excludeOpeningEntries } from '@/lib/opening-entries'
 
 const DAY = 86_400_000
 
@@ -31,7 +32,7 @@ async function getBankAccount(tenantId: string, bankAccountId: string) {
 /** Lignes d'écriture de banque candidates : compte du compte bancaire, ou comptes 532. */
 function bankLedgerWhere(tenantId: string, acc: { accountingAccountId: string | null }): Prisma.JournalEntryLineWhereInput {
   return {
-    journalEntry: { tenantId, isPosted: true },
+    journalEntry: { tenantId, isPosted: true, AND: [excludeOpeningEntries()] },
     OR: [
       ...(acc.accountingAccountId ? [{ accountId: acc.accountingAccountId }] : []),
       { account: { accountNumber: { startsWith: TN_ACCOUNTS.BANK } } },
@@ -45,7 +46,7 @@ async function unreconciledJournalLines(tenantId: string, acc: { accountingAccou
       ...bankLedgerWhere(tenantId, acc),
       reconciliations: { none: {} },
       matchedStatementLine: null,
-      ...(range ? { journalEntry: { tenantId, isPosted: true, date: { gte: range.from, lte: range.to } } } : {}),
+      ...(range ? { journalEntry: { tenantId, isPosted: true, date: { gte: range.from, lte: range.to }, AND: [excludeOpeningEntries()] } } : {}),
     },
     select: { id: true, debit: true, credit: true, description: true, journalEntry: { select: { date: true, entryNumber: true, reference: true, description: true } } },
     take: 3000,
@@ -198,8 +199,8 @@ export async function getReconciliationWorkspace(tenantId: string, bankAccountId
     }),
     prisma.bankStatement.findFirst({ where: { tenantId, bankAccountId }, orderBy: { statementDate: 'desc' }, select: { statementDate: true, endBalance: true, filename: true } }),
     acc.accountingAccountId
-      ? prisma.journalEntryLine.aggregate({ where: { accountId: acc.accountingAccountId, journalEntry: { tenantId, isPosted: true } }, _sum: { debit: true, credit: true } })
-      : prisma.journalEntryLine.aggregate({ where: { account: { tenantId, accountNumber: { startsWith: TN_ACCOUNTS.BANK } }, journalEntry: { tenantId, isPosted: true } }, _sum: { debit: true, credit: true } }),
+      ? prisma.journalEntryLine.aggregate({ where: { accountId: acc.accountingAccountId, journalEntry: { tenantId, isPosted: true, AND: [excludeOpeningEntries()] } }, _sum: { debit: true, credit: true } })
+      : prisma.journalEntryLine.aggregate({ where: { account: { tenantId, accountNumber: { startsWith: TN_ACCOUNTS.BANK } }, journalEntry: { tenantId, isPosted: true, AND: [excludeOpeningEntries()] } }, _sum: { debit: true, credit: true } }),
   ])
 
   const refs: StatementLineRef[] = open.map(l => ({ id: l.id, date: l.lineDate, label: l.label, reference: l.reference, debit: Number(l.debit), credit: Number(l.credit) }))

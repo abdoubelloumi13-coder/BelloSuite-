@@ -18,6 +18,7 @@ model AccountingAccount {
   parent            AccountingAccount?  @relation("AccountHierarchy", fields: [parentId], references: [id])
   children          AccountingAccount[] @relation("AccountHierarchy")
   bankAccounts      BankAccount[]
+  templateLines     EntryTemplateLine[]
 
   @@unique([tenantId, accountNumber])
 }
@@ -42,6 +43,7 @@ model AccountingPeriod {
   updatedAt DateTime @updatedAt
 
   journalEntries JournalEntry[]
+  budgets        AccountingBudget[]
 
   @@unique([tenantId, name])
 }
@@ -57,7 +59,8 @@ model AccountingJournal {
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
-  entries JournalEntry[]
+  entries   JournalEntry[]
+  templates EntryTemplate[]
 
   @@unique([tenantId, code])
 }
@@ -248,4 +251,121 @@ model BankReconciliation {
 
   @@unique([statementLineId, journalEntryLineId])
   @@index([tenantId, status])
+}
+
+// ============================================
+// MODULE: COMPTA — MODÈLES DE SAISIE, ÉCRITURES RÉCURRENTES, BUDGETS
+// Migration : supabase/migrations/20261218100000_accounting_triodax_parity.sql
+// (tenantId sans relation Prisma vers Tenant : clé étrangère posée en SQL, main.prisma inchangé)
+// ============================================
+
+/// Modèle de saisie (écriture type : achat, vente, salaire…). Lignes ordonnées par `position`.
+model EntryTemplate {
+  id          String            @id @default(uuid())
+  tenantId    String
+  name        String
+  /// PURCHASE | SALE | PAYROLL | BANK | OTHER
+  category    String            @default("OTHER")
+  journalId   String
+  journal     AccountingJournal @relation(fields: [journalId], references: [id])
+  /// Libellé proposé pour l'écriture générée
+  description String
+  reference   String?
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  lines       EntryTemplateLine[]
+  recurrences RecurringEntry[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model EntryTemplateLine {
+  id         String            @id @default(uuid())
+  templateId String
+  template   EntryTemplate     @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  position   Int               @default(0)
+  accountId  String
+  account    AccountingAccount @relation(fields: [accountId], references: [id])
+  label      String?
+  /// DEBIT | CREDIT
+  side       String
+  /// FIXED (montant) | PERCENT (% du montant de base) | BALANCE (solde de l'écriture) | INPUT (à saisir)
+  amountType String            @default("FIXED")
+  amount     Decimal?
+  percent    Decimal?
+
+  @@index([templateId])
+}
+
+/// Écriture récurrente : un modèle + une périodicité. Chaque échéance générée est tracée (RecurringEntryRun).
+model RecurringEntry {
+  id              String        @id @default(uuid())
+  tenantId        String
+  templateId      String
+  template        EntryTemplate @relation(fields: [templateId], references: [id])
+  name            String
+  /// MONTHLY | QUARTERLY | YEARLY
+  frequency       String
+  startDate       DateTime
+  endDate         DateTime?
+  nextDueDate     DateTime?
+  /// Montant de base appliqué aux lignes en % du modèle
+  baseAmount      Decimal?
+  isActive        Boolean       @default(true)
+  lastGeneratedAt DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  runs RecurringEntryRun[]
+
+  @@index([tenantId, isActive])
+}
+
+/// Une échéance générée : l'unicité (recurringId, dueDate) rend la génération idempotente.
+model RecurringEntryRun {
+  id             String         @id @default(uuid())
+  tenantId       String
+  recurringId    String
+  recurring      RecurringEntry @relation(fields: [recurringId], references: [id], onDelete: Cascade)
+  dueDate        DateTime
+  journalEntryId String?
+  createdAt      DateTime       @default(now())
+
+  @@unique([recurringId, dueDate])
+  @@index([tenantId])
+}
+
+/// Budget d'un exercice : montants par compte ou préfixe de compte (ex. 6, 64, 6061, 7), annuels ou mensuels.
+model AccountingBudget {
+  id          String           @id @default(uuid())
+  tenantId    String
+  periodId    String
+  period      AccountingPeriod @relation(fields: [periodId], references: [id])
+  name        String
+  /// ANNUAL | MONTHLY
+  granularity String           @default("ANNUAL")
+  notes       String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  lines AccountingBudgetLine[]
+
+  @@unique([tenantId, periodId, name])
+  @@index([tenantId])
+}
+
+model AccountingBudgetLine {
+  id            String           @id @default(uuid())
+  budgetId      String
+  budget        AccountingBudget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  accountPrefix String
+  label         String?
+  /// 0 = montant annuel ; 1..12 = mois de l'exercice (1 = premier mois)
+  month         Int              @default(0)
+  amount        Decimal          @default(0)
+
+  @@unique([budgetId, accountPrefix, month])
 }
