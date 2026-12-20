@@ -94,7 +94,7 @@ export default function VirementsPage() {
                   {tab === 'transfer' ? (
                     <>
                       <td className={tdCls}>{r.bank || '—'}</td>
-                      <td className={`${tdCls} font-mono ${r.ribValid ? '' : 'text-red-600'}`} dir="ltr">{r.rib || '—'}{!r.ribValid && <span className="ms-1 text-[10px] print:hidden">({t('rib_invalid')})</span>}</td>
+                      <td className={`${tdCls} font-mono ${r.ribValid ? '' : 'text-red-600'}`} dir="ltr">{r.rib || '—'}{!r.ribValid && <>{' '}<span className=" text-[10px] print:hidden">({t('rib_invalid')})</span></>}</td>
                     </>
                   ) : <td className={tdCls}>{r.mode === 'ESPECE' ? t('mode_ESPECE') : t('mode_CHEQUE')}</td>}
                   <td className={`${tdNum} font-semibold`}>{fmt(r.amount)}</td>

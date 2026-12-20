@@ -11,6 +11,7 @@ import { ArrowRightLeft, Loader2, Plus, RefreshCw, Save, Trash2, X } from 'lucid
 import { PurchaseNav } from '@/components/purchases/PurchasesUI'
 import { StatusTabs, TrackingBadge } from '@/components/commercial/plus/DocTracking'
 import { useCommercialPlus } from '@/components/commercial/plus/useCommercialPlus'
+import { SchemaDriftBanner } from '@/components/commercial/plus/SchemaDriftBanner'
 import { apiErrorMessage } from '@/lib/zod-helpers'
 import { VAT_RATES } from '@/lib/fiscal'
 import {
@@ -48,6 +49,7 @@ export default function SupplierQuotesPage() {
   const [form, setForm] = useState({ supplierId: '', date: today(), validUntil: '', supplierRef: '', notes: '' })
   const [lines, setLines] = useState<Line[]>([emptyLine()])
   const [busy, setBusy] = useState(false)
+  const [drift, setDrift] = useState<string | null>(null)
 
   const fmt = (v: unknown) => num(v).toLocaleString(locale === 'ar' ? 'ar-TN' : 'fr-TN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   const fdate = (v: string | null) => (v ? new Date(v).toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-TN', { timeZone: 'UTC' }) : '—')
@@ -57,7 +59,9 @@ export default function SupplierQuotesPage() {
     try {
       const res = await fetch('/api/commercial/supplier-quotes')
       const d = await res.json().catch(() => null)
+      if (res.status === 503 && d?.code === 'DB_SCHEMA_DRIFT') { setDrift(String(d.migration ?? '')); setQuotes([]); return }
       if (!res.ok) throw new Error(apiErrorMessage(d, tp('common.error_generic')))
+      setDrift(null)
       setQuotes(Array.isArray(d) ? d : [])
     } catch (e) { setError(e instanceof Error ? e.message : tp('common.error_generic')) } finally { setLoading(false) }
   }
@@ -147,11 +151,13 @@ export default function SupplierQuotesPage() {
           <button type="button" onClick={load} aria-label={tp('common.refresh')} className="p-2.5 border border-stone-200 dark:border-zinc-800 rounded-xl hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-500 shadow-sm">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button type="button" onClick={openNew} className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold text-sm shadow-lg">
+          <button type="button" onClick={openNew} disabled={!!drift} className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold text-sm shadow-lg disabled:opacity-50">
             <Plus className="w-4 h-4" /> {tp('supplierQuotes.new')}
           </button>
         </div>
       </div>
+
+      {drift !== null && <SchemaDriftBanner migration={drift || null} />}
 
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-400">{error}</p>}
 

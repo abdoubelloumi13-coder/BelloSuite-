@@ -69,7 +69,7 @@ export default function JournalPaiePage() {
               {rows.map(r => (
                 <tr key={r.payslipId}>
                   <td className={`${tdCls} font-mono`}>{r.employeeNumber}</td>
-                  <td className={tdCls}>{r.name}{r.department && <span className="block text-[10px] text-gray-500">{r.department}</span>}</td>
+                  <td className={tdCls}>{r.name}{r.department && <>{' '}<span className="block text-[10px] text-gray-500">{r.department}</span></>}</td>
                   {COLS.map(c => <td key={c} className={`${tdNum} ${c === 'net' ? 'font-semibold' : ''}`}>{fmt(r[c])}</td>)}
                 </tr>
               ))}

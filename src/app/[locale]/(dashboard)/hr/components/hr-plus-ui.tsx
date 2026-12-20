@@ -83,8 +83,8 @@ export function ApiAlert({ error, migrationRequired }: { error: string; migratio
         <div className="space-y-1">
           <p className="font-semibold">{t('migration_title')}</p>
           <p>{t('migration_body')}</p>
-          <p className="font-mono text-xs break-all">supabase/migrations/20261218110000_hr_triodax_parity.sql</p>
-          <p className="text-xs text-amber-700">{error}</p>
+          <p className="font-mono text-xs break-all" dir="ltr">supabase/migrations/20261218110000_hr_triodax_parity.sql</p>
+          <details className="text-xs text-amber-700"><summary className="cursor-pointer">{t('technical_detail')}</summary><p dir="ltr" className="mt-1">{error}</p></details>
         </div>
       </div>
     )

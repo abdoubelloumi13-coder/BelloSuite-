@@ -247,7 +247,7 @@ export default function CommercialDashboard() {
                         </div>
                         <div>
                           <p className="font-black text-zinc-900 dark:text-white text-sm font-mono tracking-tighter">{doc.number}</p>
-                          <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-black uppercase tracking-widest">{doc.type}</p>
+                          <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-black uppercase tracking-widest">{t.has(`doc_type_code.${doc.type}`) ? t(`doc_type_code.${doc.type}`) : doc.type}</p>
                         </div>
                       </div>
                     </td>

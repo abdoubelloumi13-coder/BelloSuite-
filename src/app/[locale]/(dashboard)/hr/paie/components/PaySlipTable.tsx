@@ -66,7 +66,7 @@ export function PaySlipTable({ payslips, loading, onViewPayslip }: PaySlipTableP
             <th className="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">{t('contributions')}</th>
             <th className="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">IRPP</th>
             <th className="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">{t('net')}</th>
-            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{t('status')}</th>
+            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{t('status_label')}</th>
             <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{t('actions')}</th>
           </tr>
         </thead>

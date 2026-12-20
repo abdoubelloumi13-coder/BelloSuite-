@@ -42,21 +42,25 @@ async function analyse(db: Db, tenantId: string, periodId: string, mode: Opening
 
   const blockers: string[] = []
   const warnings: string[] = []
-  if (!period.isClosed) blockers.push(`Clôturez d'abord l'exercice ${period.name} (le résultat doit être porté en 131 / 135)`)
-  if (next?.isClosed) blockers.push(`L'exercice suivant ${next.name} est déjà clôturé`)
-  if (existing?.isPosted) blockers.push(`Les à-nouveaux ${existing.entryNumber} sont déjà validés : rien à régénérer`)
-  if (Math.abs(built.unclosedManagement) >= 0.001) blockers.push(`Les classes 6 et 7 ne sont pas soldées (${built.unclosedManagement.toFixed(3)} TND) : vérifiez la clôture`)
-  if (Math.abs(built.imbalance) >= 0.001) blockers.push(`Soldes de bilan déséquilibrés (écart ${built.imbalance.toFixed(3)} TND)`)
-  if (built.lines.length === 0) blockers.push('Aucun solde de bilan à reporter')
+  // Codes + paramètres pour traduction côté client (le texte français reste pour l'API et les erreurs serveur)
+  const issues: { kind: 'blocker' | 'warning'; code: string; params: Record<string, string> }[] = []
+  const block = (code: string, params: Record<string, string>, text: string) => { blockers.push(text); issues.push({ kind: 'blocker', code, params }) }
+  const warn = (code: string, params: Record<string, string>, text: string) => { warnings.push(text); issues.push({ kind: 'warning', code, params }) }
+  if (!period.isClosed) block('not_closed', { period: period.name }, `Clôturez d'abord l'exercice ${period.name} (le résultat doit être porté en 131 / 135)`)
+  if (next?.isClosed) block('next_closed', { period: next.name }, `L'exercice suivant ${next.name} est déjà clôturé`)
+  if (existing?.isPosted) block('already_posted', { number: existing.entryNumber }, `Les à-nouveaux ${existing.entryNumber} sont déjà validés : rien à régénérer`)
+  if (Math.abs(built.unclosedManagement) >= 0.001) block('management_open', { amount: built.unclosedManagement.toFixed(3) }, `Les classes 6 et 7 ne sont pas soldées (${built.unclosedManagement.toFixed(3)} TND) : vérifiez la clôture`)
+  if (Math.abs(built.imbalance) >= 0.001) block('imbalance', { amount: built.imbalance.toFixed(3) }, `Soldes de bilan déséquilibrés (écart ${built.imbalance.toFixed(3)} TND)`)
+  if (built.lines.length === 0) block('no_balance', {}, 'Aucun solde de bilan à reporter')
   if (next) {
     const expected = nextPeriodBounds(period.endDate).startDate
-    if (next.startDate.getTime() !== expected.getTime()) warnings.push(`L'exercice ${next.name} ne commence pas le lendemain de la clôture`)
+    if (next.startDate.getTime() !== expected.getTime()) warn('next_not_contiguous', { period: next.name }, `L'exercice ${next.name} ne commence pas le lendemain de la clôture`)
   } else if (bounds) {
     const overlap = await db.accountingPeriod.findFirst({ where: { tenantId, startDate: { lte: bounds.endDate }, endDate: { gte: bounds.startDate } }, select: { name: true } })
-    if (overlap) blockers.push(`Impossible de créer l'exercice suivant : il chevaucherait ${overlap.name}`)
-    else warnings.push(`L'exercice ${bounds.name} sera créé (${bounds.startDate.toISOString().slice(0, 10)} → ${bounds.endDate.toISOString().slice(0, 10)})`)
+    if (overlap) block('overlap', { period: overlap.name }, `Impossible de créer l'exercice suivant : il chevaucherait ${overlap.name}`)
+    else warn('will_create', { period: bounds.name, start: bounds.startDate.toISOString().slice(0, 10), end: bounds.endDate.toISOString().slice(0, 10) }, `L'exercice ${bounds.name} sera créé (${bounds.startDate.toISOString().slice(0, 10)} → ${bounds.endDate.toISOString().slice(0, 10)})`)
   }
-  return { period, next, bounds, built, names, existing, blockers, warnings }
+  return { period, next, bounds, built, names, existing, blockers, warnings, issues }
 }
 
 export async function getOpeningPreview(tenantId: string, periodId: string, mode: OpeningResultMode = 'REPORT') {
@@ -68,6 +72,7 @@ export async function getOpeningPreview(tenantId: string, periodId: string, mode
     canGenerate: a.blockers.length === 0,
     blockers: a.blockers,
     warnings: a.warnings,
+    issues: a.issues,
     existing: a.existing,
     result: a.built.result,
     totalDebit: a.built.totalDebit,

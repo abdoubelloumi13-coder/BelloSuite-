@@ -85,10 +85,10 @@ export function ExecutiveSummary() {
             {recTotal > 0 && (
               <>
                 <div className="flex h-2 rounded-full overflow-hidden mt-3 bg-stone-100" aria-label={t('aging')}>
-                  {BUCKETS.map(k => d.receivables!.buckets[k] > 0 && <div key={k} className={BUCKET_COLOR[k]} style={{ width: `${(d.receivables!.buckets[k] / recTotal) * 100}%` }} title={`${t(k)} : ${fmt(d.receivables!.buckets[k])}`} />)}
+                  {BUCKETS.map(k => d.receivables!.buckets[k] > 0 && <div key={k} className={BUCKET_COLOR[k]} style={{ width: `${(d.receivables!.buckets[k] / recTotal) * 100}%` }} title={`${t(k === 'notDue' ? 'not_due' : k)} : ${fmt(d.receivables!.buckets[k])}`} />)}
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-                  {BUCKETS.map(k => d.receivables!.buckets[k] > 0 && <span key={k} className="text-[11px] text-stone-500"><span className={`inline-block w-2 h-2 rounded-full me-1 ${BUCKET_COLOR[k]}`} />{t(k)}</span>)}
+                  {BUCKETS.map(k => d.receivables!.buckets[k] > 0 && <span key={k} className="text-[11px] text-stone-500"><span className={`inline-block w-2 h-2 rounded-full me-1 ${BUCKET_COLOR[k]}`} />{t(k === 'notDue' ? 'not_due' : k)}</span>)}
                 </div>
               </>
             )}

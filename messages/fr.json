@@ -1244,6 +1244,18 @@
       "inactive": "✗ Inactif",
       "active": "✓ Actif",
       "docs": "Docs"
+    },
+    "doc_type_code": {
+      "QUOTE": "Devis",
+      "ORDER": "Commande client",
+      "DELIVERY_NOTE": "Bon de livraison",
+      "INVOICE": "Facture",
+      "CREDIT_NOTE": "Avoir",
+      "SUPPLIER_ORDER": "Commande fournisseur",
+      "SUPPLIER_INVOICE": "Facture fournisseur",
+      "SUPPLIER_RECEIPT": "Réception",
+      "SUPPLIER_QUOTE": "Devis fournisseur",
+      "EXIT_NOTE": "Bon de sortie"
     }
   },
   "Landing": {
@@ -1873,7 +1885,7 @@
   },
   "HR": {
     "home": {
-      "subtitle": "Gestion des ressources humaines et payroll Tunisia",
+      "subtitle": "Gestion des ressources humaines et paie (Tunisie)",
       "modules": {
         "employees": {
           "desc": "Gestion des employés et contrats",
@@ -2006,13 +2018,16 @@
         "base_salary": "Salaire Base",
         "contributions": "Cotisations",
         "status": {
-          "PAID": "Payé"
+          "PENDING": "En attente",
+          "PAID": "Payé",
+          "CANCELLED": "Annulé"
         },
         "id_number": "Matricule",
         "employee": "Employé",
         "actions": "Actions",
         "gross": "Brut",
-        "net": "Net"
+        "net": "Net",
+        "status_label": "Statut"
       },
       "summary": {
         "total_cnss": "Total CNSS (Employé)",
@@ -4058,7 +4073,8 @@
       "print": "Imprimer",
       "save": "Enregistrer",
       "total": "Total",
-      "year": "Année"
+      "year": "Année",
+      "technical_detail": "Détail technique"
     },
     "home": {
       "documents": {
@@ -4824,7 +4840,19 @@
       "regenerated": "Écriture d’à-nouveaux {number} recalculée dans l’exercice {period} ({count} comptes).",
       "period_created": "L’exercice {period} a été créé.",
       "go_entries": "Voir les écritures",
-      "no_period": "Aucun exercice : créez et clôturez d’abord un exercice."
+      "no_period": "Aucun exercice comptable : créez-en un dans « Exercices ».",
+      "period_name": "Exercice {year}",
+      "issues": {
+        "not_closed": "Clôturez d'abord l'exercice {period} (le résultat doit être porté en 131 / 135).",
+        "next_closed": "L'exercice suivant {period} est déjà clôturé.",
+        "already_posted": "Les à-nouveaux {number} sont déjà validés : rien à régénérer.",
+        "management_open": "Les classes 6 et 7 ne sont pas soldées ({amount} TND) : vérifiez la clôture.",
+        "imbalance": "Soldes de bilan déséquilibrés (écart {amount} TND).",
+        "no_balance": "Aucun solde de bilan à reporter.",
+        "next_not_contiguous": "L'exercice {period} ne commence pas le lendemain de la clôture.",
+        "overlap": "Impossible de créer l'exercice suivant : il chevaucherait {period}.",
+        "will_create": "L'exercice {period} sera créé ({start} → {end})."
+      }
     },
     "fec": {
       "button": "Export FEC",

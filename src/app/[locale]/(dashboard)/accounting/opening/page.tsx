@@ -23,6 +23,7 @@ interface Preview {
   canGenerate: boolean
   blockers: string[]
   warnings: string[]
+  issues?: { kind: 'blocker' | 'warning'; code: string; params: Record<string, string> }[]
   existing: { id: string; entryNumber: string; isPosted: boolean; date: string } | null
   result: number
   totalDebit: number
@@ -44,6 +45,7 @@ export default function OpeningEntriesPage() {
   const { tenantId } = useSession()
 
   const [periods, setPeriods] = useState<Period[]>([])
+  const [periodsLoaded, setPeriodsLoaded] = useState(false)
   const [periodId, setPeriodId] = useState('')
   const [mode, setMode] = useState<Mode>('REPORT')
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -60,6 +62,7 @@ export default function OpeningEntriesPage() {
       if (cancelled) return
       const list = asArray<Period>(res.data).sort((a, b) => b.startDate.localeCompare(a.startDate))
       setPeriods(list)
+      setPeriodsLoaded(true)
       const fromUrl = new URLSearchParams(window.location.search).get('periodId')
       const initial = list.find(p => p.id === fromUrl) ?? list.find(p => p.isClosed) ?? list[0]
       if (initial) setPeriodId(initial.id)
@@ -83,6 +86,19 @@ export default function OpeningEntriesPage() {
     const id = setTimeout(() => { void loadPreview() }, 0)
     return () => clearTimeout(id)
   }, [loadPreview])
+
+  // « Exercice 2026 » (nom par défaut) → libellé traduit ; un nom saisi librement reste tel quel
+  const periodLabel = (name: string) => {
+    const m = /^Exercice (\d{4})$/.exec(name)
+    return m ? t('period_name', { year: m[1] }) : name
+  }
+  const issueText = (kind: 'blocker' | 'warning', fallback: string[]) => {
+    const list = preview?.issues?.filter(i => i.kind === kind)
+    if (!list || list.length !== fallback.length) return fallback
+    return list.map((i, n) => t.has(`issues.${i.code}`)
+      ? t(`issues.${i.code}`, { ...i.params, ...(i.params.period ? { period: periodLabel(i.params.period) } : {}) })
+      : fallback[n])
+  }
 
   const generate = async () => {
     if (!periodId) return
@@ -112,7 +128,7 @@ export default function OpeningEntriesPage() {
           <span className={labelCls}>{t('source_period')}</span>
           <select value={periodId} onChange={e => setPeriodId(e.target.value)} className={`${inputCls} min-w-[200px]`}>
             {periods.length === 0 && <option value="">—</option>}
-            {periods.map(p => <option key={p.id} value={p.id}>{p.name}{p.isClosed ? ` — ${t('closed')}` : ` — ${t('open')}`}</option>)}
+            {periods.map(p => <option key={p.id} value={p.id}>{periodLabel(p.name)}{p.isClosed ? ` — ${t('closed')}` : ` — ${t('open')}`}</option>)}
           </select>
         </label>
         <label>
@@ -132,7 +148,7 @@ export default function OpeningEntriesPage() {
       <SuccessBanner message={success} />
       {success && <Link href="/accounting/entries" className="inline-block text-sm font-bold text-teal-400 hover:text-teal-300">{t('go_entries')}</Link>}
 
-      {periods.length === 0 && !loading && (
+      {periodsLoaded && periods.length === 0 && !loading && (
         <div className={`${cardCls} text-center py-12`}>
           <ArrowRightLeft className="w-12 h-12 text-zinc-700 mx-auto mb-4" />
           <p className="text-zinc-400 text-sm">{t('no_period')}</p>
@@ -144,7 +160,7 @@ export default function OpeningEntriesPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="bg-zinc-900/40 border border-zinc-800/50 rounded-2xl p-4">
               <p className={labelCls}>{t('from_to')}</p>
-              <p className="text-white font-bold">{preview.period.name} → {preview.nextPeriod?.name ?? '—'}</p>
+              <p className="text-white font-bold">{periodLabel(preview.period.name)} → {preview.nextPeriod ? periodLabel(preview.nextPeriod.name) : '—'}</p>
               {preview.nextPeriod && <p className="text-xs text-zinc-500 mt-1">{t('dated', { date: formatDay(preview.nextPeriod.startDate, locale) })}</p>}
             </div>
             <div className="bg-zinc-900/40 border border-zinc-800/50 rounded-2xl p-4">
@@ -167,13 +183,13 @@ export default function OpeningEntriesPage() {
           {preview.blockers.length > 0 && (
             <div className="px-4 py-3 rounded-2xl text-sm bg-amber-500/10 text-amber-400 border border-amber-500/20 space-y-1">
               <p className="font-bold flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {t('blockers')}</p>
-              <ul className="list-disc ps-5">{preview.blockers.map(b => <li key={b}>{b}</li>)}</ul>
+              <ul className="list-disc ps-5">{issueText('blocker', preview.blockers).map(b => <li key={b}>{b}</li>)}</ul>
               {!preview.period.isClosed && <Link href="/accounting/periods" className="inline-block font-bold underline mt-1">{t('go_close')}</Link>}
             </div>
           )}
           {preview.warnings.length > 0 && (
             <div className="px-4 py-3 rounded-2xl text-sm bg-sky-500/10 text-sky-300 border border-sky-500/20 space-y-1">
-              {preview.warnings.map(w => <p key={w} className="flex items-start gap-2"><Info className="w-4 h-4 mt-0.5 shrink-0" /> {w}</p>)}
+              {issueText('warning', preview.warnings).map(w => <p key={w} className="flex items-start gap-2"><Info className="w-4 h-4 mt-0.5 shrink-0" /> {w}</p>)}
             </div>
           )}
 

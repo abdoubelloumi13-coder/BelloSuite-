@@ -1244,6 +1244,18 @@
       "inactive": "✗ غير مفعّل",
       "active": "✓ مفعّل",
       "docs": "التوثيق"
+    },
+    "doc_type_code": {
+      "QUOTE": "عرض سعر",
+      "ORDER": "طلب حريف",
+      "DELIVERY_NOTE": "وصل تسليم",
+      "INVOICE": "فاتورة",
+      "CREDIT_NOTE": "فاتورة تعديلية",
+      "SUPPLIER_ORDER": "طلب تزود",
+      "SUPPLIER_INVOICE": "فاتورة مورد",
+      "SUPPLIER_RECEIPT": "وصل استلام",
+      "SUPPLIER_QUOTE": "عرض مورد",
+      "EXIT_NOTE": "وصل خروج"
     }
   },
   "Landing": {
@@ -2006,13 +2018,16 @@
         "base_salary": "الأجر الأساسي",
         "contributions": "المساهمات",
         "status": {
-          "PAID": "مدفوع"
+          "PENDING": "قيد الانتظار",
+          "PAID": "مدفوع",
+          "CANCELLED": "ملغى"
         },
         "id_number": "المعرّف",
         "employee": "الموظف",
         "actions": "الإجراءات",
         "gross": "الخام",
-        "net": "الصافي"
+        "net": "الصافي",
+        "status_label": "الحالة"
       },
       "summary": {
         "total_cnss": "إجمالي CNSS (حصة الأجير)",
@@ -4058,7 +4073,8 @@
       "print": "طباعة",
       "save": "حفظ",
       "total": "المجموع",
-      "year": "السنة"
+      "year": "السنة",
+      "technical_detail": "تفاصيل تقنية"
     },
     "home": {
       "documents": {
@@ -4824,7 +4840,19 @@
       "regenerated": "تمت إعادة احتساب قيد الافتتاح {number} في السنة المالية {period} (عدد الحسابات: {count}).",
       "period_created": "تم إنشاء السنة المالية {period}.",
       "go_entries": "عرض القيود",
-      "no_period": "لا توجد سنة مالية: أنشئ سنة مالية وأغلقها أولًا."
+      "no_period": "لا توجد سنة مالية: أنشئ واحدة من «السنوات المالية».",
+      "period_name": "السنة المالية {year}",
+      "issues": {
+        "not_closed": "يجب أولاً إقفال {period} (تُرحّل النتيجة إلى 131 / 135).",
+        "next_closed": "السنة الموالية {period} مقفلة مسبقًا.",
+        "already_posted": "قيود الافتتاح {number} مصادق عليها مسبقًا: لا شيء لإعادة توليده.",
+        "management_open": "الصنفان 6 و7 غير مرصّدين ({amount} د.ت): تحقق من الإقفال.",
+        "imbalance": "أرصدة الموازنة غير متوازنة (فارق {amount} د.ت).",
+        "no_balance": "لا توجد أرصدة موازنة للترحيل.",
+        "next_not_contiguous": "{period} لا تبدأ في اليوم الموالي للإقفال.",
+        "overlap": "تعذّر إنشاء السنة الموالية: ستتداخل مع {period}.",
+        "will_create": "سيتم إنشاء {period} ‏({start} ← {end})."
+      }
     },
     "fec": {
       "button": "تصدير FEC",

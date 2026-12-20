@@ -100,7 +100,7 @@ export function MigrationBanner() {
       <Database className="w-5 h-5 mt-0.5 shrink-0" />
       <div className="space-y-1">
         <p className="font-bold text-sm">{t('migration_title')}</p>
-        <p className="text-xs leading-relaxed text-amber-300/90">{t('migration_desc', { file: '20261218100000_accounting_triodax_parity.sql' })}</p>
+        <p className="text-xs leading-relaxed text-amber-300/90">{t('migration_desc', { file: '\u206620261218100000_accounting_triodax_parity.sql\u2069' })}</p>
       </div>
     </div>
   )

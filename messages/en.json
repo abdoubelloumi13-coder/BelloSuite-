@@ -1244,6 +1244,18 @@
       "inactive": "✗ Inactive",
       "active": "✓ Active",
       "docs": "Docs"
+    },
+    "doc_type_code": {
+      "QUOTE": "Quote",
+      "ORDER": "Customer order",
+      "DELIVERY_NOTE": "Delivery note",
+      "INVOICE": "Invoice",
+      "CREDIT_NOTE": "Credit note",
+      "SUPPLIER_ORDER": "Supplier order",
+      "SUPPLIER_INVOICE": "Supplier invoice",
+      "SUPPLIER_RECEIPT": "Receipt",
+      "SUPPLIER_QUOTE": "Supplier quote",
+      "EXIT_NOTE": "Exit note"
     }
   },
   "Landing": {
@@ -2006,13 +2018,16 @@
         "base_salary": "Base salary",
         "contributions": "Contributions",
         "status": {
-          "PAID": "Paid"
+          "PENDING": "Pending",
+          "PAID": "Paid",
+          "CANCELLED": "Cancelled"
         },
         "id_number": "Employee ID",
         "employee": "Employee",
         "actions": "Actions",
         "gross": "Gross",
-        "net": "Net"
+        "net": "Net",
+        "status_label": "Status"
       },
       "summary": {
         "total_cnss": "Total CNSS (employee)",
@@ -4058,7 +4073,8 @@
       "print": "Print",
       "save": "Save",
       "total": "Total",
-      "year": "Year"
+      "year": "Year",
+      "technical_detail": "Technical detail"
     },
     "home": {
       "documents": {
@@ -4824,7 +4840,19 @@
       "regenerated": "Opening entry {number} recomputed in fiscal year {period} ({count} accounts).",
       "period_created": "Fiscal year {period} was created.",
       "go_entries": "View entries",
-      "no_period": "No fiscal year: create and close a fiscal year first."
+      "no_period": "No fiscal year yet: create one under “Fiscal years”.",
+      "period_name": "Fiscal year {year}",
+      "issues": {
+        "not_closed": "Close fiscal year {period} first (the result must be posted to 131 / 135).",
+        "next_closed": "The next fiscal year {period} is already closed.",
+        "already_posted": "Opening entries {number} are already posted: nothing to regenerate.",
+        "management_open": "Classes 6 and 7 are not balanced ({amount} TND): check the closing.",
+        "imbalance": "Balance sheet balances do not match (difference {amount} TND).",
+        "no_balance": "No balance sheet balance to carry forward.",
+        "next_not_contiguous": "Fiscal year {period} does not start the day after closing.",
+        "overlap": "Cannot create the next fiscal year: it would overlap {period}.",
+        "will_create": "Fiscal year {period} will be created ({start} → {end})."
+      }
     },
     "fec": {
       "button": "FEC export",
