@@ -31,6 +31,13 @@ export function formatDt(v: unknown, lang: DocLang = 'fr'): string {
 }
 
 /** Date JJ/MM/AAAA (UTC). */
+/** Date du jour à Tunis (jj/mm/aaaa) : « Fait à …, le … » ne doit pas suivre l'heure UTC du serveur. */
+export function todayTunis(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(now)
+  const get = (k: string) => parts.find(p => p.type === k)?.value ?? ''
+  return `${get('day')}/${get('month')}/${get('year')}`
+}
+
 export function formatDate(d: Date | string | null | undefined): string {
   if (!d) return '—'
   const x = new Date(d)

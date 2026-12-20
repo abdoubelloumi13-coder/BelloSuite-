@@ -4235,7 +4235,7 @@
       "type_settlement": "Final settlement",
       "language": "Document language",
       "year": "Year",
-      "last_months": "Number of recent months",
+      "last_months": "Number of recent payslips",
       "exit_date": "Exit date",
       "indemnity": "End-of-contract indemnity (TND)",
       "indemnity_taxable": "Taxable indemnity",

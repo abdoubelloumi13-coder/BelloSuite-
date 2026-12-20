@@ -4235,7 +4235,7 @@
       "type_settlement": "Solde de tout compte",
       "language": "Langue du document",
       "year": "Année",
-      "last_months": "Nombre de derniers mois",
+      "last_months": "Nombre de derniers bulletins",
       "exit_date": "Date de sortie",
       "indemnity": "Indemnité de fin de contrat (DT)",
       "indemnity_taxable": "Indemnité imposable",

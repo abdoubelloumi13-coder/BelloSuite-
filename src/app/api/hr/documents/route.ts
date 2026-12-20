@@ -7,7 +7,7 @@ import { hrPlusSchemaError } from '@/lib/payroll-movements'
 import { buildLeaveBalances } from '@/lib/hr-leave'
 import { isHeadOfFamily } from '@/lib/payroll-payslip'
 import {
-  DOCUMENT_TYPES, MONTH_NAMES, annualWithholding, computeFinalSettlement, docText, formatDate, formatDt, partyVars,
+  DOCUMENT_TYPES, MONTH_NAMES, annualWithholding, computeFinalSettlement, docText, formatDate, formatDt, todayTunis, partyVars,
   salaryAttestation, type DocLang, type DocumentType,
 } from '@/lib/hr-documents'
 import { getHrSettingsSafe, hrPlusErrorResponse, loadPayrollParams, movementsWithRemaining } from '@/services/hr-plus'
@@ -173,7 +173,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       type, lang, dir: lang === 'ar' ? 'rtl' : 'ltr', company, title, paragraphs, table, closing, notes, warnings, signatures,
-      doneAt: docText(lang, 'done_at', { city: company?.city || '……', date: formatDate(now) }),
+      doneAt: docText(lang, 'done_at', { city: company?.city || '……', date: todayTunis(now) }),
       employee: { id: employee.id, employeeNumber: employee.employeeNumber, name: vars.name },
       year,
       ...extra,

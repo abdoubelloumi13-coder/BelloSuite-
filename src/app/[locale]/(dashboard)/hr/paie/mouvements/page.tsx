@@ -196,7 +196,7 @@ export default function MouvementsPage() {
             </label>
             <label className="text-sm space-y-1">
               <span className="block text-gray-600">{t('thirteenth_rate')}</span>
-              <input type="number" min={0} max={200} step="0.01" value={settings.thirteenthRate} disabled={!settings.thirteenthEnabled} onChange={e => setSettings({ ...settings, thirteenthRate: Number(e.target.value) })} className={inputCls} />
+              <input type="number" onWheel={e => e.currentTarget.blur()} min={0} max={200} step="0.01" value={settings.thirteenthRate} disabled={!settings.thirteenthEnabled} onChange={e => setSettings({ ...settings, thirteenthRate: Number(e.target.value) })} className={inputCls} />
             </label>
             <div className="text-sm space-y-2 pt-6">
               <label className="flex items-center gap-2"><input type="checkbox" checked={settings.thirteenthTaxable} disabled={!settings.thirteenthEnabled} onChange={e => setSettings({ ...settings, thirteenthTaxable: e.target.checked })} className="w-4 h-4 accent-teal-600" />{t('taxable')}</label>
@@ -204,7 +204,7 @@ export default function MouvementsPage() {
             </div>
             <label className="text-sm space-y-1">
               <span className="block text-gray-600">{t('leave_days_per_month')}</span>
-              <input type="number" min={0} max={5} step="0.25" value={settings.leaveDaysPerMonth} onChange={e => setSettings({ ...settings, leaveDaysPerMonth: Number(e.target.value) })} className={inputCls} />
+              <input type="number" onWheel={e => e.currentTarget.blur()} min={0} max={5} step="0.25" value={settings.leaveDaysPerMonth} onChange={e => setSettings({ ...settings, leaveDaysPerMonth: Number(e.target.value) })} className={inputCls} />
               <span className="block text-xs text-gray-400">{t('leave_days_hint')}</span>
             </label>
             <label className="text-sm space-y-1">
@@ -237,11 +237,11 @@ export default function MouvementsPage() {
               <option value="LOAN">{t('type_LOAN')}</option>
             </select>
           </label>
-          <label className="text-sm space-y-1"><span className="block text-gray-600">{t('amount')}</span><input required type="number" min="0.001" step="0.001" value={mv.amount} onChange={e => setMv({ ...mv, amount: e.target.value })} className={inputCls} /></label>
+          <label className="text-sm space-y-1"><span className="block text-gray-600">{t('amount')}</span><input required type="number" onWheel={e => e.currentTarget.blur()} min="0.001" step="0.001" value={mv.amount} onChange={e => setMv({ ...mv, amount: e.target.value })} className={inputCls} /></label>
           {mv.type === 'LOAN' && (
             <>
-              <label className="text-sm space-y-1"><span className="block text-gray-600">{t('installments')}</span><input type="number" min={1} max={120} step={1} value={mv.installments} onChange={e => setMv({ ...mv, installments: e.target.value })} className={inputCls} /></label>
-              <label className="text-sm space-y-1"><span className="block text-gray-600">{t('installment_amount')}</span><input type="number" min="0.001" step="0.001" value={mv.installmentAmount} placeholder={t('installment_auto')} onChange={e => setMv({ ...mv, installmentAmount: e.target.value })} className={inputCls} /></label>
+              <label className="text-sm space-y-1"><span className="block text-gray-600">{t('installments')}</span><input type="number" onWheel={e => e.currentTarget.blur()} min={1} max={120} step={1} value={mv.installments} onChange={e => setMv({ ...mv, installments: e.target.value })} className={inputCls} /></label>
+              <label className="text-sm space-y-1"><span className="block text-gray-600">{t('installment_amount')}</span><input type="number" onWheel={e => e.currentTarget.blur()} min="0.001" step="0.001" value={mv.installmentAmount} placeholder={t('installment_auto')} onChange={e => setMv({ ...mv, installmentAmount: e.target.value })} className={inputCls} /></label>
             </>
           )}
           <label className="text-sm space-y-1">
@@ -301,7 +301,7 @@ export default function MouvementsPage() {
         <form onSubmit={saveBonus} className="p-4 grid grid-cols-1 md:grid-cols-4 gap-3 border-b bg-gray-50">
           <label className="text-sm space-y-1 md:col-span-2"><span className="block text-gray-600">{t('employee')}</span><EmployeeSelectField list={empList} label={t('employee')} placeholder={t('choose_employee')} value={bn.employeeId} onChange={v => setBn({ ...bn, employeeId: v })} /></label>
           <label className="text-sm space-y-1"><span className="block text-gray-600">{t('label')}</span><input required value={bn.label} maxLength={120} onChange={e => setBn({ ...bn, label: e.target.value })} className={inputCls} placeholder={t('bonus_label_placeholder')} /></label>
-          <label className="text-sm space-y-1"><span className="block text-gray-600">{t('amount')}</span><input required type="number" min="0.001" step="0.001" value={bn.amount} onChange={e => setBn({ ...bn, amount: e.target.value })} className={inputCls} /></label>
+          <label className="text-sm space-y-1"><span className="block text-gray-600">{t('amount')}</span><input required type="number" onWheel={e => e.currentTarget.blur()} min="0.001" step="0.001" value={bn.amount} onChange={e => setBn({ ...bn, amount: e.target.value })} className={inputCls} /></label>
           <label className="text-sm space-y-1">
             <span className="block text-gray-600">{t('frequency')}</span>
             <select value={bn.frequency} onChange={e => setBn({ ...bn, frequency: e.target.value === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY' })} className={inputCls}>
