@@ -3,7 +3,8 @@ import { requireTenant } from '@/lib/api-auth'
 import { requireAccess } from '@/lib/rbac'
 import { prisma } from '@/lib/db'
 import { settingsSchema } from '@/lib/payroll-movements'
-import { getHrSettings, hrPlusErrorResponse, parseInput } from '@/services/hr-plus'
+import { getHrSettings, getStateCnssSupportStart, hrPlusErrorResponse, parseInput, setStateCnssSupportStart } from '@/services/hr-plus'
+import { validateStateCnssSupportStart } from '@/lib/payroll'
 
 /** GET /api/hr/payroll-settings — 13e mois, jours de congé acquis par mois, langue du bulletin. */
 export async function GET(req: NextRequest) {
@@ -12,7 +13,8 @@ export async function GET(req: NextRequest) {
   const denied = requireAccess(ctx, 'hr:read')
   if (denied) return denied
   try {
-    return NextResponse.json(await getHrSettings(ctx.tenantId))
+    const [s, stateCnssSupportStart] = await Promise.all([getHrSettings(ctx.tenantId), getStateCnssSupportStart(ctx.tenantId)])
+    return NextResponse.json({ ...s, stateCnssSupportStart })
   } catch (e) {
     return hrPlusErrorResponse(e, 'Lecture des paramètres RH impossible')
   }
@@ -28,13 +30,19 @@ export async function PUT(req: NextRequest) {
   if (denied) return denied
   const data = parseInput(settingsSchema, body)
   if (data instanceof NextResponse) return data
+  // LF 2027 art. 14 : début d'activité (Tenant.settings.payroll), hors table des paramètres RH
+  const rawStart = (body as { stateCnssSupportStart?: unknown } | null)?.stateCnssSupportStart
+  const start = rawStart === undefined ? null : validateStateCnssSupportStart(rawStart)
+  if (start && !start.ok) return NextResponse.json({ error: start.error }, { status: 400 })
   try {
+    if (start?.ok) await setStateCnssSupportStart(ctx.tenantId, start.value)
     await prisma.hrPayrollSettings.upsert({
       where: { tenantId: ctx.tenantId },
       create: { tenantId: ctx.tenantId, ...data },
       update: data,
     })
-    return NextResponse.json(await getHrSettings(ctx.tenantId))
+    const [s, stateCnssSupportStart] = await Promise.all([getHrSettings(ctx.tenantId), getStateCnssSupportStart(ctx.tenantId)])
+    return NextResponse.json({ ...s, stateCnssSupportStart })
   } catch (e) {
     return hrPlusErrorResponse(e, 'Enregistrement des paramètres RH impossible')
   }

@@ -123,3 +123,11 @@ describe('déclaration mensuelle', () => {
     expect(d.nil).toBe(false)
   })
 })
+
+describe('LF 2027 art. 82 : échéances de l\u2019amnistie', () => {
+  it('ajoute les deux échéances de 2027 et seulement en 2027', () => {
+    const y27 = deadlinesForYear(2027, { legalForm: 'PM', teledeclaration: false }).filter(d => d.kind === 'amnesty')
+    expect(y27.map(d => d.date)).toEqual(['2027-06-30', '2027-09-30'])
+    expect(deadlinesForYear(2026, { legalForm: 'PM', teledeclaration: false }).some(d => d.kind === 'amnesty')).toBe(false)
+  })
+})

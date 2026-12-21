@@ -2,10 +2,10 @@ import { requireAccess } from '@/lib/rbac'
 import { requireTenant } from '@/lib/api-auth'
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { computeOvertimeAmount, hourlyRate, payrollParamsFromRecord, roundMillime } from "@/lib/payroll";
+import { computeOvertimeAmount, hourlyRate, payrollParamsFromRecord, roundMillime, withStateCnssSupport } from "@/lib/payroll";
 import { computeEmployeePayslip, payslipAmounts, payrollErrorMessage } from "@/lib/payroll-payslip";
 import { extrasFromLines } from "@/lib/payroll-movements";
-import { getPayslipLinesSafe } from "@/services/hr-plus";
+import { getPayslipLinesSafe, getStateCnssSupportStart } from "@/services/hr-plus";
 
 /**
  * POST /api/hr/payslips/overtime { payslipId, hours, rate? }
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       console.warn("Paramètres de paie illisibles, valeurs 2026 par défaut :", e);
     }
-    const params = payrollParamsFromRecord(paramsRecord);
+    const params = withStateCnssSupport(payrollParamsFromRecord(paramsRecord), await getStateCnssSupportStart(ctx.tenantId), payslip.annee, payslip.mois);
 
     const hourly = hourlyRate(Number(payslip.employee.salary || payslip.salaireBase), params);
     const amount = computeOvertimeAmount(h, Number(rate) || 1.25, hourly);

@@ -1035,7 +1035,8 @@
           "IS_10": "Company, 10% tax / two-thirds deduction",
           "STANDARD": "Real regime / other corporate tax rate",
           "FORFAIT": "Flat-rate (BNC)",
-          "HOTEL": "Hotel rent"
+          "HOTEL": "Hotel rent",
+          "AUTO_ENTREPRENEUR": "Auto-entrepreneur (national register)"
         },
         "contact": {
           "title": "Contact details (required for TEJ)",
@@ -3584,6 +3585,7 @@
     "subtitle": "TEIF 1.8.8 · XAdES-B signature · TTN filing",
     "simulation_banner": "Simulation mode — not valid for tax purposes",
     "simulation_banner_detail": "Signed with a TEST certificate and filed with a local TTN simulator: nothing is sent to TTN, and the reference and QR code have no legal value.",
+    "penalty_deadline": "Finance Law 2027 (art. 69): the fine for paper invoices where e-invoicing is mandatory (TND 100 to 500 per invoice, capped at TND 50,000) applies to offences committed from 1 January 2028.",
     "table_missing": "Run the einvoice_simulation SQL script in Supabase to enable the simulation.",
     "step_teif": "TEIF generated",
     "step_signed": "Signed",
@@ -3892,7 +3894,8 @@
       "cnss": "CNSS return",
       "employer": "Employer return",
       "is": "Corporate income tax",
-      "acompte": "Tax instalment"
+      "acompte": "Tax instalment",
+      "amnesty": "Tax amnesty (Finance Law 2027)"
     },
     "rubrics": {
       "tva": "VAT due",
@@ -3934,6 +3937,7 @@
     "employer_share": "Employer share ({rate}%)",
     "download_file": "Download {name}",
     "to_pay": "Contributions to pay: {amount} TND",
+    "state_support": "After deducting {amount} TND of employer CNSS covered by the State (Finance Law 2027, art. 14)",
     "employee": "Employee",
     "cnss_number": "Insured no.",
     "total": "Total",
@@ -4120,6 +4124,8 @@
       "leave_days_per_month": "Leave days earned per month",
       "leave_days_hint": "Labour Code: 1 day per month of service",
       "payslip_language": "Printed payslip language",
+      "state_cnss_start": "Activity start date (state CNSS support)",
+      "state_cnss_hint": "Finance Law 2027, art. 14: company created in 2027. The State covers the employer CNSS contribution up to the minimum wage: 100% in year 1, 75% in year 2, 50% in year 3. Leave empty if not applicable.",
       "movements_title": "Salary advances and loans",
       "movements_hint": "Advance: deducted at once. Loan: monthly instalments until repaid. Deductions are capped at the available net; the rest is carried forward.",
       "movements_load_error": "Advances and loans unavailable",

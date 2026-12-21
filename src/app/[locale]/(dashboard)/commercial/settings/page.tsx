@@ -75,7 +75,7 @@ export default function CommercialSettingsPage() {
 
         <div role="note" className="flex items-start gap-3 rounded-xl border border-orange-300 bg-orange-50 dark:bg-orange-500/10 dark:border-orange-500/30 px-4 py-3">
           <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
-          <p className="text-sm font-bold text-orange-800 dark:text-orange-300">{te('simulation_banner')} — {te('simulation_banner_detail')}</p>
+          <p className="text-sm font-bold text-orange-800 dark:text-orange-300">{te('simulation_banner')} — {te('simulation_banner_detail')} {te('penalty_deadline')}</p>
         </div>
 
         {loading ? (

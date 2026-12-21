@@ -11,7 +11,7 @@
  */
 import type { DeclarationProfile } from './common'
 
-export type DeadlineKind = 'monthly' | 'cnss' | 'employer' | 'is' | 'acompte'
+export type DeadlineKind = 'monthly' | 'cnss' | 'employer' | 'is' | 'acompte' | 'amnesty'
 export interface Deadline {
   key: string
   kind: DeadlineKind
@@ -61,6 +61,13 @@ export function deadlinesForYear(year: number, p: Pick<DeclarationProfile, 'lega
   if (pm) out.push(make('is', new Date(year, 2, 25), 'Déclaration annuelle de l\u2019impôt sur les sociétés', `exercice ${year - 1}`, `is:${year - 1}`, '/accounting/statements'))
   for (const [m, i] of [[5, 1], [8, 2], [11, 3]] as const) {
     out.push(make('acompte', new Date(year, m, pm ? 28 : 25), `${i === 1 ? '1er' : `${i}e`} acompte provisionnel`, `exercice ${year}`, `acompte:${year}-${i}`, '/accounting/statements'))
+  }
+  // LF 2027 (loi n° 2026-22), art. 82 : abandon des pénalités sous conditions, échéances de l'année 2027
+  if (year === 2027) {
+    out.push(make('amnesty', new Date(2027, 5, 30), 'Amnistie fiscale : payer ou signer un échéancier pour les dettes fiscales (abandon des pénalités, LF 2027 art. 82)',
+      'dettes prises en charge avant le 1er janvier 2027', 'amnesty:2027-debts', '/declarations?tab=monthly'))
+    out.push(make('amnesty', new Date(2027, 8, 30), 'Amnistie fiscale : déposer sans pénalités les déclarations en retard échues avant le 31/10/2026 (LF 2027 art. 82)',
+      'déclarations échues avant le 31 octobre 2026', 'amnesty:2027-late-returns', '/declarations?tab=monthly'))
   }
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }

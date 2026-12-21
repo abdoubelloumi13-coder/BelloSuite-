@@ -207,7 +207,8 @@ export default function DeclarationsPage() {
               <Issues issues={data.issues} />
               <div className="flex flex-wrap items-center gap-3">
                 <a href={`/api/declarations/cnss?quarter=${quarter}&year=${qYear}&download=1`} aria-disabled={!data.ready} className={`${btn} ${data.ready ? 'bg-teal-600 hover:bg-teal-500' : 'bg-zinc-700 pointer-events-none opacity-50'} text-white`}><Download className="w-4 h-4" /> {t('download_file', { name: data.filename })}</a>
-                <span className="text-sm text-zinc-400">{t('to_pay', { amount: fmt(data.totals.contributions) })}</span>
+                <span className="text-sm text-zinc-400">{t('to_pay', { amount: fmt((data.totals as { contributionsDue?: number }).contributionsDue ?? data.totals.contributions) })}</span>
+                {(data.totals as { stateSupport?: number }).stateSupport ? <span className="text-sm text-teal-400">{t('state_support', { amount: fmt((data.totals as { stateSupport?: number }).stateSupport ?? 0) })}</span> : null}
               </div>
               {data.employees.length > 0 && (
                 <div className={`${card} overflow-x-auto`}>

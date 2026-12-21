@@ -13,6 +13,8 @@ interface Emp { id: string; employeeNumber: string; firstName: string; lastName:
 interface Settings {
   thirteenthEnabled: boolean; thirteenthMonth: number; thirteenthRate: number; thirteenthTaxable: boolean; thirteenthCnss: boolean
   leaveDaysPerMonth: number; payslipLanguage: 'fr' | 'ar'
+  /** LF 2027 art. 14 : début d'activité (entreprise créée en 2027), vide = dispositif non appliqué */
+  stateCnssSupportStart?: string | null
 }
 interface Movement {
   id: string; employeeId: string; type: 'ADVANCE' | 'LOAN'; label: string | null; amount: string | number; installments: number
@@ -213,6 +215,11 @@ export default function MouvementsPage() {
                 <option value="fr">Français</option>
                 <option value="ar">العربية</option>
               </select>
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="block text-gray-600">{t('state_cnss_start')}</span>
+              <input type="date" min="2027-01-01" max="2027-12-31" value={settings.stateCnssSupportStart ?? ''} onChange={e => setSettings({ ...settings, stateCnssSupportStart: e.target.value || null })} className={inputCls} />
+              <span className="block text-xs text-gray-400">{t('state_cnss_hint')}</span>
             </label>
             <div className="flex items-end">
               <button type="submit" disabled={savingSettings} className={btnPrimary}>

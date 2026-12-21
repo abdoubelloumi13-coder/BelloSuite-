@@ -41,6 +41,11 @@ export interface PayrollParams {
   smigMonthly: number
   /** SMIG horaire régime 48 h (défaut 2026 : 2,667 DT) */
   smigHourly: number
+  /**
+   * LF 2027 art. 14 : part (0 à 100 %) de la cotisation patronale CNSS prise en charge par l'État,
+   * dans la limite du SMIG, pour la période calculée (voir stateCnssSupportRate). Absent = 0.
+   */
+  stateCnssSupportRate?: number
 }
 
 /** Barème IRPP annuel LF 2025 (en vigueur en 2026). */
@@ -167,7 +172,10 @@ export interface ExtraBonus {
 export interface PayslipComputation {
   grossSalary: number
   cnssEmployee: number
+  /** Cotisation patronale à la charge de l'employeur (après prise en charge de l'État, LF 2027 art. 14) */
   cnssEmployer: number
+  /** Part de la cotisation patronale prise en charge par l'État (0 hors dispositif) */
+  cnssEmployerStateSupport: number
   /** Brut imposable du mois = brut − CNSS salariale (primes non imposables exclues, primes exceptionnelles incluses) */
   taxableMonthly: number
   /** Assiette CNSS du mois (brut − primes hors CNSS) */
@@ -220,7 +228,14 @@ export function computePayslip(input: PayslipInput, params: PayrollParams = DEFA
   const cnssBase = roundMillime(coreGross + sumOf(b => b.cnss))
 
   const cnssEmployee = roundMillime(cnssBase * params.cnssEmployeeRate / 100)
-  const cnssEmployer = roundMillime(cnssBase * params.cnssEmployerRate / 100)
+  const cnssEmployerFull = roundMillime(cnssBase * params.cnssEmployerRate / 100)
+  // LF 2027 art. 14 : prise en charge par l'État, dans la limite du SMIG, d'une part de la cotisation patronale
+  const supportRate = Math.min(100, Math.max(0, Number(params.stateCnssSupportRate ?? 0) || 0))
+  const cnssEmployerStateSupport = supportRate > 0
+    ? roundMillime(Math.min(cnssBase, params.smigMonthly) * params.cnssEmployerRate / 100 * supportRate / 100)
+    : 0
+  /** Cotisation patronale restant à la charge de l'employeur */
+  const cnssEmployer = roundMillime(cnssEmployerFull - cnssEmployerStateSupport)
 
   // Part de la CNSS salariale imputable à chaque fraction imposable (au prorata de l'assiette)
   const regularCnssSubject = coreGross + sumOf(b => b.cnss && b.taxable && !b.exceptional)
@@ -264,6 +279,7 @@ export function computePayslip(input: PayslipInput, params: PayrollParams = DEFA
     grossSalary,
     cnssEmployee,
     cnssEmployer,
+    cnssEmployerStateSupport,
     taxableMonthly,
     cnssBase,
     exceptionalTaxable,
@@ -370,4 +386,43 @@ export function sanitizePaieParamsInput(
     }
   }
   return { data }
+}
+
+// ─── LF 2027 art. 14 : CNSS patronale prise en charge par l'État ─────────────
+
+/** Année de création ouvrant droit au dispositif (petites entreprises et promoteurs créés en 2027). */
+export const STATE_CNSS_SUPPORT_CREATION_YEAR = 2027
+
+/**
+ * Taux de prise en charge pour une période de paie, selon la date de début d'activité (AAAA-MM-JJ) :
+ * 100 % la 1re année, 75 % la 2e, 50 % la 3e, puis 0. Hors entreprises créées en 2027 : 0.
+ */
+export function stateCnssSupportRate(activityStart: string | null | undefined, year: number, month: number): number {
+  if (!activityStart || !/^\d{4}-\d{2}-\d{2}$/.test(activityStart)) return 0
+  const sy = Number(activityStart.slice(0, 4)), sm = Number(activityStart.slice(5, 7))
+  if (sy !== STATE_CNSS_SUPPORT_CREATION_YEAR || sm < 1 || sm > 12) return 0
+  const elapsed = (year * 12 + month) - (sy * 12 + sm)
+  if (elapsed < 0) return 0
+  if (elapsed < 12) return 100
+  if (elapsed < 24) return 75
+  if (elapsed < 36) return 50
+  return 0
+}
+
+/** Paramètres de paie d'une période avec le taux de prise en charge de l'État. */
+export function withStateCnssSupport(params: PayrollParams, activityStart: string | null | undefined, year: number, month: number): PayrollParams {
+  const rate = stateCnssSupportRate(activityStart, year, month)
+  return rate > 0 ? { ...params, stateCnssSupportRate: rate } : params
+}
+
+/** Contrôle de la date saisie : vide (dispositif désactivé) ou une date de 2027. */
+export function validateStateCnssSupportStart(v: unknown): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (v === null || v === undefined || v === '') return { ok: true, value: null }
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(new Date(v).getTime())) {
+    return { ok: false, error: 'Date de début d\u2019activité invalide (AAAA-MM-JJ)' }
+  }
+  if (Number(v.slice(0, 4)) !== STATE_CNSS_SUPPORT_CREATION_YEAR) {
+    return { ok: false, error: 'Le dispositif de la LF 2027 (art. 14) ne concerne que les entreprises créées en 2027' }
+  }
+  return { ok: true, value: v }
 }

@@ -1035,7 +1035,8 @@
           "IS_10": "Société à l'IS 10 % / déduction des 2/3",
           "STANDARD": "Régime réel / autre taux d'IS",
           "FORFAIT": "Forfait d'assiette (BNC)",
-          "HOTEL": "Loyer d'hôtel"
+          "HOTEL": "Loyer d'hôtel",
+          "AUTO_ENTREPRENEUR": "Auto-entrepreneur (registre national)"
         },
         "contact": {
           "title": "Coordonnées (obligatoires pour TEJ)",
@@ -3584,6 +3585,7 @@
     "subtitle": "TEIF 1.8.8 · signature XAdES-B · dépôt TTN",
     "simulation_banner": "Mode simulation — non valable fiscalement",
     "simulation_banner_detail": "Signature avec un certificat de TEST et dépôt sur un simulateur TTN local : aucune transmission à TTN, la référence et le QR n'ont aucune valeur légale.",
+    "penalty_deadline": "Loi de finances 2027 (art. 69) : l'amende pour facture papier là où la facture électronique est obligatoire (100 à 500 DT par facture, plafond 50 000 DT) s'applique aux infractions commises à partir du 1er janvier 2028.",
     "table_missing": "Exécutez le script SQL einvoice_simulation dans Supabase pour activer la simulation.",
     "step_teif": "TEIF généré",
     "step_signed": "Signé",
@@ -3892,7 +3894,8 @@
       "cnss": "Déclaration CNSS",
       "employer": "Déclaration de l’employeur",
       "is": "Impôt sur les sociétés",
-      "acompte": "Acompte provisionnel"
+      "acompte": "Acompte provisionnel",
+      "amnesty": "Amnistie fiscale (LF 2027)"
     },
     "rubrics": {
       "tva": "TVA due",
@@ -3934,6 +3937,7 @@
     "employer_share": "Part patronale ({rate} %)",
     "download_file": "Télécharger {name}",
     "to_pay": "Cotisations à payer : {amount} DT",
+    "state_support": "Déduction faite de {amount} DT de CNSS patronale prise en charge par l'État (LF 2027, art. 14)",
     "employee": "Salarié",
     "cnss_number": "N° assuré",
     "total": "Total",
@@ -4120,6 +4124,8 @@
       "leave_days_per_month": "Jours de congé acquis par mois",
       "leave_days_hint": "Code du travail : 1 jour par mois de service",
       "payslip_language": "Langue du bulletin imprimé",
+      "state_cnss_start": "Début d'activité (aide CNSS de l'État)",
+      "state_cnss_hint": "LF 2027, art. 14 : entreprise créée en 2027. L'État prend en charge la CNSS patronale, dans la limite du SMIG : 100 % la 1re année, 75 % la 2e, 50 % la 3e. Laisser vide si non concerné.",
       "movements_title": "Avances sur salaire et prêts",
       "movements_hint": "Avance : retenue en une fois. Prêt : mensualités jusqu'au remboursement. Retenues limitées au net disponible, le reste est reporté.",
       "movements_load_error": "Avances et prêts indisponibles",

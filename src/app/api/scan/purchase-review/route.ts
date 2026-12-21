@@ -35,7 +35,7 @@ const extractionSchema = z.object({
 })
 const bodySchema = z.object({ extraction: extractionSchema })
 
-const REGIMES: BeneficiaryRegime[] = ['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL']
+const REGIMES: BeneficiaryRegime[] = ['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL', 'AUTO_ENTREPRENEUR']
 
 export async function POST(req: NextRequest) {
   try {

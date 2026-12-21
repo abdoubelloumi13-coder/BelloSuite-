@@ -162,6 +162,7 @@ export function EInvoicePanel({ invoiceId, onChanged }: { invoiceId: string; onC
         <div>
           <p className="text-sm font-black text-orange-800 dark:text-orange-300">{t('simulation_banner')}</p>
           <p className="text-xs text-orange-700 dark:text-orange-400/90 mt-0.5">{t('simulation_banner_detail')}</p>
+          <p className="text-xs text-orange-700 dark:text-orange-400/90 mt-0.5">{t('penalty_deadline')}</p>
         </div>
       </div>
 

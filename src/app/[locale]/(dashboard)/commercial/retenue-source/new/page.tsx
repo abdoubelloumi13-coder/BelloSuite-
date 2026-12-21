@@ -7,7 +7,7 @@ import { useSession } from '@/hooks/useSession';
 import { ChevronLeft, Save, X, Info, Calculator, DollarSign, Calendar, User, FileText, RefreshCw, XCircle } from 'lucide-react';
 import { calculerRS, getRSRule, type BeneficiaryRegime, type BeneficiaryType, type ServiceType } from '@/lib/retenue-source';
 
-const REGIMES: BeneficiaryRegime[] = ['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL'];
+const REGIMES: BeneficiaryRegime[] = ['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL', 'AUTO_ENTREPRENEUR'];
 const pct = (taux: number) => `${(taux * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
 
 export default function NewRetenueSourcePage() {
@@ -62,7 +62,7 @@ export default function NewRetenueSourcePage() {
   const SERVICE_TYPES = SERVICE_TYPE_VALUES.map((value) => ({
     value,
     label: t(`service_types.${value}`),
-    taux: pct(getRSRule(value, form.beneficiaryType as BeneficiaryType, form.beneficiaryRegime).taux),
+    taux: pct(getRSRule(value, form.beneficiaryType as BeneficiaryType, form.beneficiaryRegime, undefined, form.paymentDate || null).taux),
   }));
   const selectedService = SERVICE_TYPES.find((s) => s.value === form.serviceType);
 
@@ -75,6 +75,7 @@ export default function NewRetenueSourcePage() {
       serviceType: form.serviceType as ServiceType,
       beneficiaryType: form.beneficiaryType as BeneficiaryType,
       regime: form.beneficiaryRegime,
+      paymentDate: form.paymentDate || null,
     });
     return { taux: r.taux, taxAmount: r.montantRS, netAmount: r.montantNet, label: r.label };
   }

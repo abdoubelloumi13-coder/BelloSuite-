@@ -17,7 +17,7 @@ export const createWithholdingTaxSchema = z.object({
       message: 'Matricule fiscal invalide : 7 chiffres + lettre clé (+ code TVA, catégorie, établissement), ex. 1234567AAM000 — ou CIN à 8 chiffres',
     }),
   beneficiaryType: z.nativeEnum(BeneficiaryType).default(BeneficiaryType.INDIVIDU),
-  beneficiaryRegime: z.enum(['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL']).optional().nullable(),
+  beneficiaryRegime: z.enum(['IS_20', 'IS_10', 'STANDARD', 'FORFAIT', 'HOTEL', 'AUTO_ENTREPRENEUR']).optional().nullable(),
   beneficiaryEmail: z.string().email('Adresse e-mail invalide').optional().nullable().or(z.literal('')),
   beneficiaryPhone: z.string().optional().nullable(),
   beneficiaryAddress: z.string().optional().nullable(),
@@ -78,6 +78,7 @@ export async function createWithholdingTax(data: CreateWithholdingTaxData) {
     serviceType: serviceType as any,
     beneficiaryType: beneficiaryType as any,
     regime: (data.beneficiaryRegime as any) ?? null,
+    paymentDate: data.paymentDate ?? null,
   })
   if (calc.taux === 0) throw new BusinessError(`Pas de retenue à la source : ${calc.label}`, 400, { field: 'grossAmount' })
 
@@ -139,7 +140,7 @@ export async function generateSufferedFromInvoice(
   const beneficiaryType = invoice.tenant?.matriculeFiscal && categorieFromMatricule(invoice.tenant.matriculeFiscal, 'PM') === 'PP'
     ? BeneficiaryType.INDIVIDU : BeneficiaryType.SOCIETE
   const grossAmount = opts.grossAmount && opts.grossAmount > 0 ? opts.grossAmount : Number(invoice.totalTTC)
-  const calc = calculerRS({ montantBrut: grossAmount, serviceType, beneficiaryType, regime: (opts.beneficiaryRegime as BeneficiaryRegime) ?? null })
+  const calc = calculerRS({ montantBrut: grossAmount, serviceType, beneficiaryType, regime: (opts.beneficiaryRegime as BeneficiaryRegime) ?? null, paymentDate: invoice.dueDate ?? invoice.date })
   if (calc.taux === 0) throw new BusinessError(`Pas de retenue à la source : ${calc.label}`, 400)
 
   const client = invoice.client
@@ -217,6 +218,7 @@ export async function updateWithholdingTax(id: string, tenantId: string, rawData
       serviceType: data.serviceType ?? (existing.serviceType as any),
       beneficiaryType: data.beneficiaryType ?? (existing.beneficiaryType as any),
       regime: (data.beneficiaryRegime ?? existing.beneficiaryRegime) as any,
+      paymentDate: data.paymentDate ?? existing.paymentDate ?? null,
     })
     calc = {
       taux: res.taux,

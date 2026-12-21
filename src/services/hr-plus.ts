@@ -33,6 +33,26 @@ export async function loadPayrollParams(tenantId: string): Promise<PayrollParams
   return payrollParamsFromRecord(rec)
 }
 
+/** Début d'activité déclaré pour la prise en charge CNSS de l'État (LF 2027, art. 14) : Tenant.settings.payroll. */
+export async function getStateCnssSupportStart(tenantId: string): Promise<string | null> {
+  try {
+    const t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } })
+    const v = ((t?.settings as Record<string, any> | null)?.payroll ?? {}).stateCnssSupportStart
+    return typeof v === 'string' && v ? v : null
+  } catch {
+    return null
+  }
+}
+
+export async function setStateCnssSupportStart(tenantId: string, value: string | null): Promise<void> {
+  const t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } })
+  const cur = (t?.settings as Record<string, any> | null) ?? {}
+  await prisma.tenant.update({
+    where: { id: tenantId },
+    data: { settings: { ...cur, payroll: { ...(cur.payroll ?? {}), stateCnssSupportStart: value } } as any },
+  })
+}
+
 /** Paramètres RH (lève si la table manque). */
 export async function getHrSettings(tenantId: string): Promise<HrPayrollSettings> {
   const rec = await prisma.hrPayrollSettings.findUnique({ where: { tenantId } })

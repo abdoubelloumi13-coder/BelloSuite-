@@ -2,11 +2,11 @@ import { requireAccess } from '@/lib/rbac'
 import { requireTenant, requireSession } from '@/lib/api-auth'
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { payrollParamsFromRecord } from "@/lib/payroll";
+import { payrollParamsFromRecord, withStateCnssSupport } from "@/lib/payroll";
 import { computeEmployeePayslip, payslipAmounts, payslipReference, payrollErrorMessage, type PayslipVariables } from "@/lib/payroll-payslip";
 import { attendancePayrollDeductions } from "@/lib/hr-attendance";
 import { computeWithMovements } from "@/lib/payroll-movements";
-import { loadMovementContexts, replacePayslipLines } from "@/services/hr-plus";
+import { getStateCnssSupportStart, loadMovementContexts, replacePayslipLines } from "@/services/hr-plus";
 
 
 export async function GET(req: NextRequest) {
@@ -94,7 +94,8 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       console.warn("Paramètres de paie illisibles, valeurs 2026 par défaut :", e)
     }
-    const params = payrollParamsFromRecord(paramsRecord)
+    // LF 2027 art. 14 : part de la CNSS patronale prise en charge par l'État pour cette période
+    const params = withStateCnssSupport(payrollParamsFromRecord(paramsRecord), await getStateCnssSupportStart(tenantId), annee, mois)
 
     const employees = await prisma.employee.findMany({
       where: { tenantId, id: { in: employeeIds.map(String) } },

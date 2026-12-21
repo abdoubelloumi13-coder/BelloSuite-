@@ -52,7 +52,20 @@ export type ServiceType =
  *  - FORFAIT    : personne physique au forfait d'assiette (BNC)
  *  - HOTEL      : (loyers uniquement) loyer d'hôtel
  */
-export type BeneficiaryRegime = 'IS_20' | 'IS_10' | 'STANDARD' | 'FORFAIT' | 'HOTEL';
+export type BeneficiaryRegime = 'IS_20' | 'IS_10' | 'STANDARD' | 'FORFAIT' | 'HOTEL' | 'AUTO_ENTREPRENEUR';
+
+/**
+ * LF 2027 (loi n° 2026-22, art. 24 ; art. 8 bis du décret-loi n° 2020-33) : les sommes perçues par un
+ * auto-entrepreneur inscrit au registre national, au titre de son activité déclarée, sont exonérées de
+ * retenue à la source pour les paiements effectués à partir du 1er janvier 2027.
+ */
+export const AUTO_ENTREPRENEUR_RS_EXEMPTION_FROM = '2027-01-01';
+
+export function isAutoEntrepreneurExempt(paymentDate?: Date | string | null, now: Date = new Date()): boolean {
+  const d = paymentDate ? new Date(paymentDate) : now;
+  const day = Number.isNaN(d.getTime()) ? now : d;
+  return day.toISOString().slice(0, 10) >= AUTO_ENTREPRENEUR_RS_EXEMPTION_FROM;
+}
 
 export const ACQUISITION_THRESHOLD_TTC = 1000;
 
@@ -73,6 +86,7 @@ export const REGIME_LABELS: Record<BeneficiaryRegime, string> = {
   STANDARD: 'Régime réel / autre taux d\u2019IS',
   FORFAIT: 'Forfait d\u2019assiette (BNC)',
   HOTEL: 'Loyer d\u2019hôtel',
+  AUTO_ENTREPRENEUR: 'Auto-entrepreneur (registre national)',
 };
 
 /**
@@ -113,8 +127,15 @@ export function getRSRule(
   beneficiaryType: BeneficiaryType,
   regime?: BeneficiaryRegime | null,
   montantTTC?: number,
+  paymentDate?: Date | string | null,
 ): RSRule {
-  const r = regime ?? defaultRegime(beneficiaryType);
+  let r = regime ?? defaultRegime(beneficiaryType);
+  if (r === 'AUTO_ENTREPRENEUR') {
+    if (isAutoEntrepreneurExempt(paymentDate)) {
+      return { taux: 0, tejCode: null, label: 'Exonéré : auto-entrepreneur, paiement à partir du 01/01/2027 (LF 2027, art. 24)' };
+    }
+    r = 'STANDARD'; // avant 2027 : personne physique au régime de droit commun
+  }
   switch (serviceType) {
     case 'PRESTATION_SERVICE':
     case 'AUTRE': {
@@ -153,6 +174,8 @@ export interface RSInput {
   serviceType: ServiceType;
   beneficiaryType: BeneficiaryType;
   regime?: BeneficiaryRegime | null;
+  /** Date du paiement (exonération auto-entrepreneur à partir du 01/01/2027) ; à défaut, aujourd'hui */
+  paymentDate?: Date | string | null;
   /** @deprecated sans effet : l'ancien « abattement 50 % société » n'existe pas en droit tunisien */
   soumisAbattement?: boolean;
 }
@@ -174,8 +197,8 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Calcule la retenue à la source sur un paiement (arrondi au millime). */
 export function calculerRS(input: RSInput): RSCalculResult {
-  const { montantBrut, serviceType, beneficiaryType, regime } = input;
-  const rule = getRSRule(serviceType, beneficiaryType, regime, montantBrut);
+  const { montantBrut, serviceType, beneficiaryType, regime, paymentDate } = input;
+  const rule = getRSRule(serviceType, beneficiaryType, regime, montantBrut, paymentDate);
   const montantRS = r3(montantBrut * rule.taux);
   const montantNet = r3(montantBrut - montantRS);
   return {

@@ -10,7 +10,8 @@ import { buildMonthlyDeclaration } from '@/lib/declarations/monthly'
 import { buildCnssDeclaration, quarterMonths } from '@/lib/declarations/cnss'
 import { buildEmployerDeclaration } from '@/lib/declarations/employer'
 import { upcomingDeadlines, reminderStage, deadlinesForYear } from '@/lib/declarations/calendar'
-import { DEFAULT_PAYROLL_PARAMS_2026, payrollParamsFromRecord } from '@/lib/payroll'
+import { DEFAULT_PAYROLL_PARAMS_2026, payrollParamsFromRecord, roundMillime, stateCnssSupportRate } from '@/lib/payroll'
+import { getStateCnssSupportStart } from '@/services/hr-plus'
 import { getVATDeclaration } from '@/services/accounting'
 import { EXCLUDED_SALE_STATUSES, monthRange } from '@/lib/vat-declaration'
 import type { ModuleKey } from '@/lib/module-access'
@@ -46,9 +47,9 @@ async function payrollRates(tenantId: string) {
   try {
     const rec = await prisma.paieParameters.findUnique({ where: { tenantId } })
     const p = payrollParamsFromRecord(rec as unknown as Record<string, unknown> | null)
-    return { employee: p.cnssEmployeeRate, employer: p.cnssEmployerRate }
+    return { employee: p.cnssEmployeeRate, employer: p.cnssEmployerRate, smig: p.smigMonthly }
   } catch {
-    return { employee: DEFAULT_PAYROLL_PARAMS_2026.cnssEmployeeRate, employer: DEFAULT_PAYROLL_PARAMS_2026.cnssEmployerRate }
+    return { employee: DEFAULT_PAYROLL_PARAMS_2026.cnssEmployeeRate, employer: DEFAULT_PAYROLL_PARAMS_2026.cnssEmployerRate, smig: DEFAULT_PAYROLL_PARAMS_2026.smigMonthly }
   }
 }
 
@@ -100,6 +101,15 @@ export async function getCnssDeclaration(tenantId: string, quarter: 1 | 2 | 3 | 
     byEmp.set(e.id, cur)
   }
   const decl = buildCnssDeclaration({ employer: t.profile.cnssEmployer, code: t.profile.cnssCode, quarter, year, employees: [...byEmp.values()], employeeRate: rates.employee, employerRate: rates.employer })
+  // LF 2027 art. 14 : part patronale prise en charge par l'État (dans la limite du SMIG), à déduire du montant à payer
+  const supportStart = await getStateCnssSupportStart(tenantId)
+  const stateSupport = roundMillime(slips.reduce((sum, s) => {
+    const rate = stateCnssSupportRate(supportStart, year, s.mois)
+    return rate > 0 ? sum + Math.min(Number(s.brutGlobal) || 0, rates.smig) * rates.employer / 100 * rate / 100 : sum
+  }, 0))
+  if (stateSupport > 0) {
+    decl.totals = { ...decl.totals, stateSupport, employerDue: roundMillime(decl.totals.employerShare - stateSupport), contributionsDue: roundMillime(decl.totals.contributions - stateSupport) } as typeof decl.totals
+  }
   return { ...decl, deadline: deadlinesForYear(quarter === 4 ? year + 1 : year, t.profile).find(d => d.key === `cnss:${year}-Q${quarter}`)?.date ?? null }
 }
 
