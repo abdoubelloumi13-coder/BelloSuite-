@@ -4,6 +4,7 @@ import { BusinessError } from '@/lib/errors'
 import { POSSessionStatus, POSOrderStatus, PaymentMethod, POSType } from '@prisma/client'
 import { assertBelongsToTenant, assertAllBelongToTenant } from '@/lib/tenant-scope'
 import { applyMovementTx, ensureDefaultWarehouseId } from '@/services/stock'
+import { pickPosWarehouse } from '@/lib/stock-logic'
 import { computePosTotals, settlePayments, readPosSettings, makeOrderNumber, buildZReport, round3, type PosSettings } from '@/lib/pos-logic'
 
 // ─── Zod Schemas ────────────────────────────────────────────
@@ -165,10 +166,17 @@ export async function createPOSOrder(data: POSOrderData) {
     const defaultWarehouseId = await ensureDefaultWarehouseId(data.tenantId, tx)
     for (const item of data.items) {
       if (item.productId && item.quantity > 0) {
+        // Dépôt de la caisse s'il couvre la vente, sinon un autre dépôt actif qui la couvre (évite un
+        // stock négatif au dépôt principal quand la marchandise est rangée ailleurs).
+        const stocks = await tx.productWarehouse.findMany({
+          where: { productId: item.productId, warehouse: { tenantId: data.tenantId, isActive: true } },
+          select: { warehouseId: true, stock: true },
+        })
+        const pick = pickPosWarehouse(defaultWarehouseId, stocks.map(s => ({ warehouseId: s.warehouseId, stock: Number(s.stock) })), item.quantity)
         await applyMovementTx(tx, {
           tenantId: data.tenantId,
           productId: item.productId,
-          warehouseId: defaultWarehouseId,
+          warehouseId: pick.warehouseId,
           type: 'EXIT',
           quantity: item.quantity,
           reference: order.id,

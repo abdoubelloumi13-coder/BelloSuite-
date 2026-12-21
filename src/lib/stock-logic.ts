@@ -234,3 +234,21 @@ export function toCsv(rows: Array<Array<string | number | null | undefined>>): s
   }
   return '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n')
 }
+
+/**
+ * Dépôt d'où sortir une vente de caisse : le dépôt de la caisse s'il couvre la quantité, sinon le dépôt
+ * actif qui en a le plus et la couvre, sinon le dépôt de la caisse (la vente n'est jamais bloquée à la
+ * caisse ; le stock négatif qui en résulte remonte dans les anomalies).
+ */
+export function pickPosWarehouse(
+  preferredId: string | null,
+  stocks: Array<{ warehouseId: string; stock: number }>,
+  qty: number,
+): { warehouseId: string | null; goesNegative: boolean } {
+  const byId = new Map(stocks.map(s => [s.warehouseId, Number(s.stock) || 0]))
+  const pref = preferredId ? (byId.get(preferredId) ?? 0) : 0
+  if (preferredId && pref >= qty) return { warehouseId: preferredId, goesNegative: false }
+  const best = [...stocks].filter(s => (Number(s.stock) || 0) >= qty).sort((a, b) => Number(b.stock) - Number(a.stock))[0]
+  if (best) return { warehouseId: best.warehouseId, goesNegative: false }
+  return { warehouseId: preferredId, goesNegative: true }
+}

@@ -267,3 +267,16 @@ describe('références & export CSV', () => {
     expect(toCsv([])).toBe('\uFEFF')
   })
 })
+
+describe('pickPosWarehouse', () => {
+  const { pickPosWarehouse } = require('@/lib/stock-logic')
+  it('garde le dépôt de la caisse quand il couvre la vente', () => {
+    expect(pickPosWarehouse('A', [{ warehouseId: 'A', stock: 5 }, { warehouseId: 'B', stock: 20 }], 2)).toEqual({ warehouseId: 'A', goesNegative: false })
+  })
+  it('bascule sur un autre dépôt actif qui couvre la vente', () => {
+    expect(pickPosWarehouse('A', [{ warehouseId: 'A', stock: 0 }, { warehouseId: 'B', stock: 20 }], 2)).toEqual({ warehouseId: 'B', goesNegative: false })
+  })
+  it('reste sur le dépôt de la caisse (stock négatif signalé) quand aucun ne couvre', () => {
+    expect(pickPosWarehouse('A', [{ warehouseId: 'A', stock: 1 }, { warehouseId: 'B', stock: 1 }], 2)).toEqual({ warehouseId: 'A', goesNegative: true })
+  })
+})
